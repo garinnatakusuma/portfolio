@@ -1719,7 +1719,7 @@
 #skills .skill-scroll.is-ping .chips span{color:rgba(194,188,181,.4)}
 #skills .skill-scroll.is-ping .chips span.is-focus{color:#fff4e6;padding-left:6px}
 
-    /* #home only — HONEY.glb + interactive glass-shard stage */
+    /* #home only — HONEY.glb + interactive, refractive glass-shard stage */
     #home .hero-shoe-wrap.hero-3d-wrap {
       z-index: 2;
       left: 50%;
@@ -1731,9 +1731,10 @@
       transform: translate(-50%, -50%);
       animation: none !important;
       cursor: grab;
-      touch-action: pan-y;
+      touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     #home .hero-shoe-wrap.hero-3d-wrap:active { cursor: grabbing; }
     #home .hero-3d-canvas {
@@ -1745,6 +1746,8 @@
       height: 100%;
       opacity: 0;
       outline: none;
+      cursor: grab;
+      touch-action: none;
       transition: opacity .72s ease;
     }
     #home .hero-3d-wrap.is-ready .hero-3d-canvas { opacity: 1; }
@@ -1835,6 +1838,7 @@
       #home .hero-3d-poster,
       #home .hero-3d-status { transition-duration: .01ms !important; }
       #home .hero-3d-status i { animation: none !important; }
+      #home .hero-shoe-wrap.hero-3d-wrap { scroll-behavior: auto; }
     }
 </style>
 </head>
@@ -1984,7 +1988,7 @@
         const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
         const rand = (a, b) => a + Math.random() * (b - a);
 
-        let THREE, renderer, scene, camera, rig, content, shoeRig;
+        let THREE, RoomEnvironmentClass, renderer, scene, camera, rig, content, shoeRig, shardGroup, environmentTarget;
         let shoeBaseScale = 1, shoeLength = 8, shards = [];
         let resizeObserver, intersectionObserver, raf = 0;
         let active = false, loadStarted = false, sceneReady = false;
@@ -2012,10 +2016,12 @@
             s.mesh.rotation.copy(s.fromRotation);
           });
           if (shoeRig) {
-            shoeRig.scale.setScalar(shoeBaseScale * .93);
+            shoeRig.scale.setScalar(shoeBaseScale * .94);
             shoeRig.position.y = -.035;
+            shoeRig.rotation.set(0, 0, 0);
           }
           if (rig) rig.rotation.set(0, 0, 0);
+          if (shardGroup) shardGroup.rotation.set(0, 0, 0);
           progressNow = 0;
         };
 
@@ -2032,7 +2038,7 @@
             );
           });
           if (shoeRig) {
-            const grow = .93 + .07 * (1 - Math.pow(1 - clamp(value, 0, 1), 3));
+            const grow = .94 + .06 * (1 - Math.pow(1 - clamp(value, 0, 1), 3));
             shoeRig.scale.setScalar(shoeBaseScale * grow);
             shoeRig.position.y = -.035 + .07 * clamp(value, 0, 1);
           }
@@ -2051,12 +2057,59 @@
             camera.position.y = w < 760 ? .12 : .06;
             camera.updateProjectionMatrix();
           }
-          // Recalculate this even when dimensions did not change: the GLB arrives after renderer setup.
+          // The GLB arrives after renderer setup. Recompute the framing once it exists.
           if (shoeRig) {
             const halfView = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-            shoeBaseScale = clamp((halfView * 1.36) / shoeLength, .31, .69);
-            shoeRig.scale.setScalar(shoeBaseScale * (.93 + .07 * progressNow));
+            const maxScale = w < 760 ? .99 : 1.12;
+            shoeBaseScale = clamp((halfView * 1.82) / shoeLength, .78, maxScale);
+            shoeRig.scale.setScalar(shoeBaseScale * (.94 + .06 * progressNow));
           }
+        };
+
+        const createGlassMaterial = () => new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(0xd9efff),
+          metalness: 0.015,
+          roughness: 0.035,
+          transmission: 0.94,
+          thickness: 0.22,
+          ior: 1.52,
+          clearcoat: 1,
+          clearcoatRoughness: 0.018,
+          specularIntensity: 1,
+          specularColor: new THREE.Color(0xf4fbff),
+          attenuationColor: new THREE.Color(0x9bc9e6),
+          attenuationDistance: 3.4,
+          envMap: environmentTarget?.texture || null,
+          envMapIntensity: 2.15,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+
+        const facetGlassGeometry = (sourceGeometry, cutSeed) => {
+          const geometry = sourceGeometry.clone();
+          const position = geometry.attributes.position;
+          const cuts = [
+            rand(.12, .34), rand(.08, .28),
+            rand(.15, .38), rand(.10, .31)
+          ];
+          for (let i = 0; i < position.count; i++) {
+            const x = position.getX(i);
+            const y = position.getY(i);
+            const z = position.getZ(i);
+            let nextX = x;
+            let nextY = y;
+            if (Math.abs(x) > .98 && Math.abs(y) > .98) {
+              const corner = (x > 0 ? 1 : 0) + (y > 0 ? 2 : 0);
+              const cut = cuts[(corner + cutSeed) % cuts.length];
+              nextX = x - Math.sign(x) * cut * .44;
+              nextY = y - Math.sign(y) * cut * .64;
+            }
+            position.setXYZ(i, nextX, nextY, z * 1.55);
+          }
+          position.needsUpdate = true;
+          geometry.computeVertexNormals();
+          geometry.computeBoundingSphere();
+          return geometry;
         };
 
         const initScene = () => {
@@ -2065,22 +2118,33 @@
           scene = new THREE.Scene();
           camera = new THREE.PerspectiveCamera(36, w / h, .08, 80);
           camera.position.set(0, .06, 9.1);
+
+          // The shoe has its own orbit rig. Glass travels on a separate scene group
+          // so pointer dragging never drags the shards across the HONEY silhouette.
           rig = new THREE.Group();
           content = new THREE.Group();
+          shardGroup = new THREE.Group();
           scene.add(rig);
+          scene.add(shardGroup);
           rig.add(content);
 
-          scene.add(new THREE.HemisphereLight(0xf1e6d9, 0x28202a, 1.8));
-          const key = new THREE.DirectionalLight(0xffe5c9, 2.65);
+          scene.add(new THREE.HemisphereLight(0xf1e6d9, 0x18212a, 1.35));
+          const key = new THREE.DirectionalLight(0xfff2df, 3.1);
           key.position.set(4.6, 5.2, 6.5);
           scene.add(key);
-          const fill = new THREE.DirectionalLight(0xb7d5ff, 1.25);
+          const fill = new THREE.DirectionalLight(0xb7dcf6, 1.75);
           fill.position.set(-5, 1.4, 3.8);
           scene.add(fill);
-          const rim = new THREE.DirectionalLight(0xed6e03, 1.05);
+          const rim = new THREE.DirectionalLight(0xed6e03, 1.5);
           rim.position.set(1.2, 3.2, -4.5);
           scene.add(rim);
-          const lowerFill = new THREE.PointLight(0xc88c58, .48, 12);
+          const glassKey = new THREE.PointLight(0xbfe7ff, 2.1, 15, 2);
+          glassKey.position.set(-4.2, 2.8, 4.5);
+          scene.add(glassKey);
+          const glassRim = new THREE.PointLight(0xed6e03, 1.25, 13, 2);
+          glassRim.position.set(4.4, -1.6, -2.5);
+          scene.add(glassRim);
+          const lowerFill = new THREE.PointLight(0xc88c58, .5, 12);
           lowerFill.position.set(-2.2, -3.2, 3);
           scene.add(lowerFill);
 
@@ -2094,7 +2158,19 @@
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
           renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.15;
+          renderer.toneMappingExposure = 1.2;
+          renderer.transmissionResolutionScale = .7;
+
+          // A studio environment gives the physical glass real reflections and
+          // specular gradients instead of the flat gray look of alpha-blended planes.
+          if (RoomEnvironmentClass) {
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            const studioEnvironment = new RoomEnvironmentClass();
+            environmentTarget = pmremGenerator.fromScene(studioEnvironment, .04);
+            studioEnvironment.dispose?.();
+            pmremGenerator.dispose();
+          }
+
           widthNow = 0;
           heightNow = 0;
           resizeRenderer();
@@ -2118,13 +2194,13 @@
           const center = bounds.getCenter(new THREE.Vector3());
           const size = bounds.getSize(new THREE.Vector3());
           const sourceLength = Math.max(size.x, size.y, size.z) || 1;
-          // HONEY.glb is authored in metres (about 0.075 units long). Normalize it
-          // into the hero scene's world scale so it fills the stage instead of appearing tiny.
+          // Normalize the authored metre-scale HONEY asset, then frame it at a
+          // little over 60% of the stage width on desktop for clear detail.
           shoeLength = 4.4;
           const normalizationScale = shoeLength / sourceLength;
           gltfScene.scale.setScalar(normalizationScale);
           gltfScene.position.copy(center).multiplyScalar(-normalizationScale);
-          // HONEY.glb's longest dimension is Z; rotate it horizontally for a clear side-on footwear view.
+          // The longest authored axis is Z; turn it horizontal for the hero profile.
           gltfScene.rotation.y = Math.PI / 2;
           gltfScene.rotation.x = -.035;
           gltfScene.traverse(object => {
@@ -2135,7 +2211,7 @@
             mats.forEach(material => {
               if (!material) return;
               if ('metalness' in material) material.metalness = Math.min(material.metalness, .34);
-              if ('roughness' in material) material.roughness = Math.max(material.roughness, .58);
+              if ('roughness' in material) material.roughness = Math.max(material.roughness, .5);
               material.needsUpdate = true;
             });
           });
@@ -2144,68 +2220,88 @@
           shoeRig.position.y = -.035;
           content.add(shoeRig);
           resizeRenderer();
-          shoeRig.scale.setScalar(shoeBaseScale * .93);
+          shoeRig.scale.setScalar(shoeBaseScale * .94);
         };
 
         const makeShards = glassScene => {
-          let prototype = glassScene || null;
+          let prototype = glassScene ? glassScene.clone(true) : null;
           if (prototype) {
             const box = new THREE.Box3().setFromObject(prototype);
             prototype.position.sub(box.getCenter(new THREE.Vector3()));
-            prototype.traverse(object => {
-              if (!object.isMesh) return;
-              const mats = Array.isArray(object.material) ? object.material : [object.material];
-              mats.forEach(material => {
-                if (!material) return;
-                material.transparent = true;
-                material.opacity = Math.max(material.opacity ?? .12, .22);
-                material.depthWrite = false;
-                material.side = THREE.DoubleSide;
-                if (material.color) material.color.set('#c7e2f2');
-                if ('roughness' in material) material.roughness = .16;
-                if ('metalness' in material) material.metalness = .08;
-                if (material.emissive) material.emissive.set('#314d62');
-                if ('emissiveIntensity' in material) material.emissiveIntensity = .14;
-                material.needsUpdate = true;
-              });
-              object.renderOrder = 2;
-            });
           }
 
-          const fallbackGeometry = prototype ? null : new THREE.PlaneGeometry(1.35, 1.7);
-          const fallbackMaterial = prototype ? null : new THREE.MeshPhysicalMaterial({
-            color: 0xb9d7ec, metalness: .12, roughness: .12,
-            transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false
-          });
-
+          const fallbackGeometry = prototype ? null : new THREE.BoxGeometry(2, 2, .08);
+          const shardsCount = 18;
           shards = [];
-          const viewH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-          const halfH = viewH;
-          const halfW = viewH * camera.aspect;
-          for (let i = 0; i < 18; i++) {
-            const mesh = prototype ? prototype.clone(true) : new THREE.Mesh(fallbackGeometry, fallbackMaterial);
+
+          for (let i = 0; i < shardsCount; i++) {
+            const mesh = prototype
+              ? prototype.clone(true)
+              : new THREE.Group();
+
+            if (!prototype) {
+              mesh.add(new THREE.Mesh(fallbackGeometry.clone()));
+            }
+
+            // Replace the source's very-low-opacity alpha material with a physical,
+            // transmissive glass shader; facet each plate and add fine edge glints.
+            mesh.traverse(object => {
+              if (!object.isMesh) return;
+              object.geometry = facetGlassGeometry(object.geometry, i % 4);
+              object.material = createGlassMaterial();
+              object.renderOrder = 2;
+
+              const edgeGeometry = new THREE.EdgesGeometry(object.geometry, 1);
+              const edgeMaterial = new THREE.LineBasicMaterial({
+                color: 0xdaf2ff,
+                transparent: true,
+                opacity: .62,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+              });
+              const edgeLines = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+              edgeLines.renderOrder = 5;
+              object.add(edgeLines);
+
+              // A restrained amber glint makes the glass catch the portfolio accent.
+              const glintGeometry = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-.92, -.72, .034),
+                new THREE.Vector3(-.48, -.98, .034)
+              ]);
+              const glint = new THREE.Line(glintGeometry, new THREE.LineBasicMaterial({
+                color: 0xed6e03,
+                transparent: true,
+                opacity: .48,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+              }));
+              glint.renderOrder = 6;
+              object.add(glint);
+            });
+
             const side = Math.random() > .5 ? 1 : -1;
-            mesh.scale.set(rand(.31, .58), rand(.48, .78), rand(.48, .82));
+            mesh.scale.set(rand(.28, .48), rand(.36, .66), rand(1.65, 2.2));
             const from = new THREE.Vector3(rand(-.9, .9), rand(-.85, .85), rand(1.0, 2.0));
             const to = new THREE.Vector3();
             const layout = i % 4;
             if (layout < 2) {
-              to.set(side * halfW * rand(.67, .79), rand(-.34, .34) * halfH, rand(-1.25, -.45));
+              to.set(side * .74 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), rand(-.34, .34) * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.25, -.45));
             } else if (layout === 2) {
-              to.set(rand(-.55, .55) * halfW, side * halfH * rand(.63, .76), rand(-1.0, -.35));
+              to.set(rand(-.55, .55) * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), side * .70 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.0, -.35));
             } else {
-              to.set(side * halfW * rand(.55, .68), -side * halfH * rand(.44, .62), rand(-1.45, -.65));
+              to.set(side * .62 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), -side * .52 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.45, -.65));
             }
-            const fromRotation = new THREE.Euler(rand(-.65, .65), rand(-.7, .7), rand(-1.05, 1.05));
+
+            const fromRotation = new THREE.Euler(rand(-.75, .75), rand(-.85, .85), rand(-1.1, 1.1));
             const toRotation = new THREE.Euler(
-              fromRotation.x + rand(-1.05, 1.05),
-              fromRotation.y + rand(-1.2, 1.2),
-              fromRotation.z + rand(-1.25, 1.25)
+              fromRotation.x + rand(-1.45, 1.45),
+              fromRotation.y + rand(-1.65, 1.65),
+              fromRotation.z + rand(-1.7, 1.7)
             );
             mesh.position.copy(from);
             mesh.rotation.copy(fromRotation);
             mesh.renderOrder = 2;
-            content.add(mesh);
+            shardGroup.add(mesh);
             shards.push({
               mesh, from, to, fromRotation, toRotation,
               delay: rand(0, .24), drift: rand(.00035, .0008), phase: rand(0, Math.PI * 2)
@@ -2222,19 +2318,27 @@
 
           if (reducedMotion.matches) {
             if (progressNow !== 1) setProgress(1);
-            rig.rotation.set(dragX, dragY, 0);
+            rig.rotation.set(clamp(dragX + pointerX, -1.42, 1.42), dragY + pointerY, 0);
           } else {
             const progress = clamp((now - revealStarted) / 2050, 0, 1);
             if (progress !== progressNow || progress < 1) setProgress(progress);
-            const follow = 1 - Math.exp(-7.5 * Math.max(delta, .001));
-            rig.rotation.x += (pointerX + dragX - rig.rotation.x) * follow;
-            rig.rotation.y += (pointerY + dragY - rig.rotation.y) * follow;
+            const follow = 1 - Math.exp(-8.5 * Math.max(delta, .001));
+            const idleYaw = Math.sin(now * .00032) * .026;
+            const idlePitch = Math.sin(now * .00041) * .009;
+            rig.rotation.x += (clamp(dragX + pointerX + idlePitch, -1.42, 1.42) - rig.rotation.x) * follow;
+            rig.rotation.y += (dragY + pointerY + idleYaw - rig.rotation.y) * follow;
+
             if (shoeRig) {
               const floatY = Math.sin(now * .00125) * .028 + .035 * progressNow;
               shoeRig.position.y += (floatY - shoeRig.position.y) * .025;
+              shoeRig.rotation.z = Math.sin(now * .00048) * .009;
             }
             if (progressNow >= 1) {
-              shards.forEach(s => { s.mesh.rotation.z += Math.sin(now * s.drift + s.phase) * .00018; });
+              shards.forEach(s => {
+                s.mesh.rotation.x += Math.sin(now * s.drift + s.phase) * .00012;
+                s.mesh.rotation.y += Math.cos(now * s.drift + s.phase) * .00012;
+                s.mesh.rotation.z += Math.sin(now * s.drift + s.phase) * .00018;
+              });
             }
           }
 
@@ -2266,6 +2370,7 @@
           lastFrame = 0;
           stopFrame();
           pointerX = pointerY = dragX = dragY = 0;
+          dragId = null;
           if (sceneReady) resetScene();
         };
 
@@ -2287,8 +2392,8 @@
           }
           statusMessage('LOADING HONEY / 3D MODEL');
           try {
-            // HONEY.glb requires KHR_draco_mesh_compression.
-            // GLTFLoader handles EXT_texture_webp natively in WebP-capable browsers.
+            // HONEY uses Draco geometry compression and embedded WebP textures.
+            // The official GLTFLoader supports WebP; DRACOLoader decodes its mesh.
             const threeCdn = 'https://cdn.jsdelivr.net/npm/three@0.178.0';
             const [threeModule, loaderModule, dracoModule] = await Promise.all([
               import('three'),
@@ -2296,11 +2401,18 @@
               import(`${threeCdn}/examples/jsm/loaders/DRACOLoader.js`)
             ]);
             THREE = threeModule;
+            try {
+              const environmentModule = await import(`${threeCdn}/examples/jsm/environments/RoomEnvironment.js`);
+              RoomEnvironmentClass = environmentModule.RoomEnvironment;
+            } catch (environmentError) {
+              console.warn('RoomEnvironment unavailable; glass will use direct studio lights and edge glints.', environmentError);
+            }
             initScene();
             const loader = new loaderModule.GLTFLoader();
             const dracoLoader = new dracoModule.DRACOLoader();
             dracoLoader.setDecoderPath(`${threeCdn}/examples/jsm/libs/draco/`);
             loader.setDRACOLoader(dracoLoader);
+
             const heroAssetBase = new URL('./', document.baseURI);
             const onProgress = event => {
               if (event.total) {
@@ -2310,7 +2422,7 @@
             };
             const shoeLoad = loader.loadAsync(new URL('HONEY.glb', heroAssetBase).href, onProgress);
             const glassLoad = loader.loadAsync(new URL('simple_glass.glb', heroAssetBase).href).catch(error => {
-              console.warn('simple_glass.glb unavailable; using lightweight glass panels instead.', error);
+              console.warn('simple_glass.glb unavailable; using a beveled physical-glass fallback.', error);
               return null;
             });
             const [shoeGltf, glassGltf] = await Promise.all([shoeLoad, glassLoad]);
@@ -2326,11 +2438,12 @@
               if (reducedMotion.matches) setProgress(1);
               startFrame();
             }
+            dracoLoader.dispose();
           } catch (error) {
-            console.error('HONEY.glb could not be rendered in the #home hero. Check the model URL, GLB binary format, and compression decoder.', error);
+            console.error('HONEY.glb could not be rendered in the #home hero. Check the model URL, GLB binary format, and Draco decoder.', error);
             stage.classList.add('is-error');
             status.classList.remove('is-hidden');
-            const failureReason = String(error?.message || error || 'Unknown model error').replace(/\\s+/g, ' ').slice(0, 72);
+            const failureReason = String(error?.message || error || 'Unknown model error').replace(/\s+/g, ' ').slice(0, 72);
             statusMessage(`3D UNAVAILABLE / ${failureReason}`, true);
             canvas.style.display = 'none';
             const poster = stage.querySelector('.hero-3d-poster');
@@ -2343,26 +2456,30 @@
           if (!rect.width || !rect.height) return;
           const x = (event.clientX - rect.left) / rect.width * 2 - 1;
           const y = (event.clientY - rect.top) / rect.height * 2 - 1;
-          pointerY = clamp(x * .28, -.34, .34);
-          pointerX = clamp(-y * .2, -.25, .25);
+          pointerY = clamp(x * .19, -.38, .38);
+          pointerX = clamp(-y * .13, -.28, .28);
         };
 
         stage.addEventListener('pointermove', event => {
-          tiltFromPointer(event);
-          if (dragId !== event.pointerId) return;
+          if (dragId !== event.pointerId) {
+            tiltFromPointer(event);
+            if (reducedMotion.matches) startFrame();
+            return;
+          }
           const dx = event.clientX - lastX;
           const dy = event.clientY - lastY;
           lastX = event.clientX;
           lastY = event.clientY;
-          dragY = clamp(dragY + dx * .006, -1, 1);
-          dragX = clamp(dragX + dy * .004, -.55, .55);
-          if (reducedMotion.matches && rig) {
-            rig.rotation.set(dragX, dragY, 0);
-            startFrame();
-          }
+          // Yaw is deliberately unbounded for full 360-degree shoe inspection.
+          // Pitch is limited only before the model flips upside down.
+          dragY += dx * .0085;
+          dragX = clamp(dragX + dy * .008, -1.42, 1.42);
+          pointerX = pointerY = 0;
+          startFrame();
         });
         stage.addEventListener('pointerdown', event => {
           if (event.button !== 0 || !sceneReady) return;
+          if (event.cancelable) event.preventDefault();
           dragId = event.pointerId;
           lastX = event.clientX;
           lastY = event.clientY;
@@ -2381,13 +2498,12 @@
         stage.addEventListener('keydown', event => {
           if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
           event.preventDefault();
-          const step = event.shiftKey ? .12 : .055;
+          const step = event.shiftKey ? .14 : .065;
           if (event.key === 'ArrowLeft') dragY -= step;
           if (event.key === 'ArrowRight') dragY += step;
           if (event.key === 'ArrowUp') dragX -= step;
           if (event.key === 'ArrowDown') dragX += step;
-          dragY = clamp(dragY, -1, 1);
-          dragX = clamp(dragX, -.55, .55);
+          dragX = clamp(dragX, -1.42, 1.42);
           startFrame();
         });
 
@@ -2430,6 +2546,7 @@
           leaveHero();
           intersectionObserver?.disconnect();
           resizeObserver?.disconnect();
+          environmentTarget?.dispose();
           renderer?.dispose();
         }, { once: true });
       })();
