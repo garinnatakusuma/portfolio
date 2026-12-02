@@ -2031,10 +2031,21 @@
           return 1 - Math.exp(-7.2 * t) * Math.cos(9.4 * t);
         };
 
+        const easeOutCubic = value => {
+          const t = clamp(value, 0, 1);
+          return 1 - Math.pow(1 - t, 3);
+        };
+        const smoothstep = (edge0, edge1, value) => {
+          const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+          return t * t * (3 - 2 * t);
+        };
         const resetScene = () => {
           shards.forEach(s => {
+            s.mesh.visible = true;
             s.mesh.position.copy(s.from);
             s.mesh.rotation.copy(s.fromRotation);
+            s.mesh.scale.copy(s.baseScale);
+            s.materials.forEach(entry => { entry.material.opacity = entry.baseOpacity; });
           });
           if (shoeRig) {
             shoeRig.scale.setScalar(shoeBaseScale * .94);
@@ -2046,18 +2057,48 @@
           progressNow = 0;
         };
 
+        // A three-second independent shard stream: a short orbit around HONEY,
+        // followed by a fast outward arc, multi-axis tumbling and a clean fade.
         const setProgress = value => {
           progressNow = value;
           shards.forEach(s => {
-            const local = clamp((value - s.delay) / (1 - s.delay * .55), 0, 1);
-            const eased = spring(local);
-            s.mesh.position.lerpVectors(s.from, s.to, eased);
+            const local = clamp((value - s.delay) / (1 - s.delay), 0, 1);
+            if (local >= .999) {
+              s.mesh.visible = false;
+              s.materials.forEach(entry => { entry.material.opacity = 0; });
+              return;
+            }
+            s.mesh.visible = true;
+
+            const orbitGate = Math.sin(Math.PI * clamp(local / .34, 0, 1));
+            const orbitProgress = clamp(local / .34, 0, 1);
+            const orbitAngle = s.phase + orbitProgress * s.orbitTurns * Math.PI * 2;
+            const disperse = easeOutCubic(clamp((local - .2) / .8, 0, 1));
+            const arc = Math.sin(Math.PI * disperse) * s.arcAmount;
+            const fade = 1 - smoothstep(.63, .995, local);
+
+            const x = s.from.x + (s.to.x - s.from.x) * disperse
+              + Math.cos(orbitAngle) * s.orbitRadiusX * orbitGate
+              + s.perpX * arc;
+            const y = s.from.y + (s.to.y - s.from.y) * disperse
+              + Math.sin(orbitAngle) * s.orbitRadiusY * orbitGate
+              + s.perpY * arc;
+            const z = s.from.z + (s.to.z - s.from.z) * disperse
+              + Math.sin(orbitAngle * .72) * s.orbitDepth * orbitGate;
+            s.mesh.position.set(x, y, z);
+
+            const spin = easeOutCubic(local) * Math.PI * 2 * s.spinTurns;
             s.mesh.rotation.set(
-              s.fromRotation.x + (s.toRotation.x - s.fromRotation.x) * eased,
-              s.fromRotation.y + (s.toRotation.y - s.fromRotation.y) * eased,
-              s.fromRotation.z + (s.toRotation.z - s.fromRotation.z) * eased
+              s.fromRotation.x + s.spinAxis.x * spin + Math.sin(orbitAngle) * .16 * (1 - local),
+              s.fromRotation.y + s.spinAxis.y * spin + Math.cos(orbitAngle * .83) * .14 * (1 - local),
+              s.fromRotation.z + s.spinAxis.z * spin + Math.sin(orbitAngle * 1.12) * .18 * (1 - local)
             );
+            s.mesh.scale.copy(s.baseScale).multiplyScalar(1 - .12 * disperse);
+            s.materials.forEach(entry => {
+              entry.material.opacity = entry.baseOpacity * fade;
+            });
           });
+
           if (shoeRig) {
             const grow = .94 + .06 * (1 - Math.pow(1 - clamp(value, 0, 1), 3));
             shoeRig.scale.setScalar(shoeBaseScale * grow);
@@ -2088,24 +2129,26 @@
         };
 
         const createGlassMaterial = () => new THREE.MeshPhysicalMaterial({
-          // Muted blue-smoke glass: the form stays transparent, while studio
-          // reflections and a small orange rim create readable 3D facets.
-          color: new THREE.Color(0x91aab9),
+          // Clear smoke glass: high transmission, tight studio highlights and
+          // restrained neutral tint keep the plates from reading as opaque blocks.
+          color: new THREE.Color(0xc2cbd1),
           metalness: 0,
-          roughness: 0.105,
-          transmission: 0.84,
-          thickness: 0.3,
-          ior: 1.47,
-          clearcoat: 0.72,
-          clearcoatRoughness: 0.075,
-          specularIntensity: 0.68,
-          specularColor: new THREE.Color(0xc7dce7),
-          attenuationColor: new THREE.Color(0x627f92),
-          attenuationDistance: 1.65,
+          roughness: 0.055,
+          transmission: 0.94,
+          thickness: 0.18,
+          ior: 1.52,
+          clearcoat: 0.92,
+          clearcoatRoughness: 0.035,
+          specularIntensity: 0.96,
+          specularColor: new THREE.Color(0xe2e8ed),
+          attenuationColor: new THREE.Color(0x59636b),
+          attenuationDistance: 2.35,
           envMap: environmentTarget?.texture || null,
-          envMapIntensity: 0.82,
+          envMapIntensity: 0.94,
           side: THREE.DoubleSide,
-          depthWrite: true
+          transparent: true,
+          opacity: 0.86,
+          depthWrite: false
         });
 
         const facetGlassGeometry = (sourceGeometry, cutSeed) => {
@@ -2261,87 +2304,104 @@
 
           const fallbackGeometry = prototype ? null : new THREE.BoxGeometry(2, 2, .08);
           const shardsCount = 18;
+          const halfHeight = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const halfWidth = halfHeight * camera.aspect;
           shards = [];
 
           for (let i = 0; i < shardsCount; i++) {
-            const mesh = prototype
-              ? prototype.clone(true)
-              : new THREE.Group();
+            const mesh = prototype ? prototype.clone(true) : new THREE.Group();
+            const materialEntries = [];
+            if (!prototype) mesh.add(new THREE.Mesh(fallbackGeometry.clone()));
 
-            if (!prototype) {
-              mesh.add(new THREE.Mesh(fallbackGeometry.clone()));
-            }
-
-            // Replace the source's very-low-opacity alpha material with a physical,
-            // transmissive glass shader; facet each plate and add fine edge glints.
             mesh.traverse(object => {
               if (!object.isMesh) return;
               object.geometry = facetGlassGeometry(object.geometry, i % 4);
-              object.material = createGlassMaterial();
+              const glassMaterial = createGlassMaterial();
+              object.material = glassMaterial;
               object.renderOrder = 2;
+              materialEntries.push({ material: glassMaterial, baseOpacity: glassMaterial.opacity });
 
               const edgeGeometry = new THREE.EdgesGeometry(object.geometry, 1);
-              const edgeMaterial = new THREE.LineBasicMaterial({
-                color: 0x9ab9c9,
+              const darkEdgeMaterial = new THREE.LineBasicMaterial({
+                color: 0x26323b,
                 transparent: true,
-                opacity: .28,
-                depthWrite: false,
-                blending: THREE.NormalBlending
+                opacity: .62,
+                depthWrite: false
               });
-              const edgeLines = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+              const edgeLines = new THREE.LineSegments(edgeGeometry, darkEdgeMaterial);
               edgeLines.renderOrder = 5;
               object.add(edgeLines);
+              materialEntries.push({ material: darkEdgeMaterial, baseOpacity: darkEdgeMaterial.opacity });
 
-              // A restrained amber glint makes the glass catch the portfolio accent.
+              const highlightMaterial = new THREE.LineBasicMaterial({
+                color: 0xcbd7df,
+                transparent: true,
+                opacity: .19,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+              });
+              const highlightLines = new THREE.LineSegments(edgeGeometry.clone(), highlightMaterial);
+              highlightLines.renderOrder = 6;
+              object.add(highlightLines);
+              materialEntries.push({ material: highlightMaterial, baseOpacity: highlightMaterial.opacity });
+
               const glintGeometry = new THREE.BufferGeometry().setFromPoints([
                 new THREE.Vector3(-.92, -.72, .034),
                 new THREE.Vector3(-.48, -.98, .034)
               ]);
-              const glint = new THREE.Line(glintGeometry, new THREE.LineBasicMaterial({
+              const glintMaterial = new THREE.LineBasicMaterial({
                 color: 0xed6e03,
                 transparent: true,
-                opacity: .24,
+                opacity: .2,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending
-              }));
-              glint.renderOrder = 6;
+              });
+              const glint = new THREE.Line(glintGeometry, glintMaterial);
+              glint.renderOrder = 7;
               object.add(glint);
+              materialEntries.push({ material: glintMaterial, baseOpacity: glintMaterial.opacity });
             });
 
-            const side = Math.random() > .5 ? 1 : -1;
-            mesh.scale.set(rand(.28, .48), rand(.36, .66), rand(1.65, 2.2));
-            const from = new THREE.Vector3(rand(-.9, .9), rand(-.85, .85), rand(1.0, 2.0));
-            const to = new THREE.Vector3();
-            const layout = i % 4;
-            if (layout < 2) {
-              to.set(side * .74 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), rand(-.34, .34) * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.25, -.45));
-            } else if (layout === 2) {
-              to.set(rand(-.55, .55) * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), side * .70 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.0, -.35));
-            } else {
-              to.set(side * .62 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), -side * .52 * (camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), rand(-1.45, -.65));
-            }
-
-            const fromRotation = new THREE.Euler(rand(-.75, .75), rand(-.85, .85), rand(-1.1, 1.1));
-            const toRotation = new THREE.Euler(
-              fromRotation.x + rand(-1.45, 1.45),
-              fromRotation.y + rand(-1.65, 1.65),
-              fromRotation.z + rand(-1.7, 1.7)
+            // Begin just outside the shoe silhouette, circling it in layered depth.
+            const angle = rand(0, Math.PI * 2);
+            const startRadiusX = rand(1.8, 2.65);
+            const startRadiusY = rand(1.12, 1.78);
+            const from = new THREE.Vector3(
+              Math.cos(angle) * startRadiusX,
+              Math.sin(angle) * startRadiusY,
+              rand(-.25, .95)
             );
+
+            // Each shard streams beyond a different edge of the camera frustum.
+            const exitAngle = angle + rand(-.62, .62);
+            const exitScale = rand(1.18, 1.48);
+            const to = new THREE.Vector3(
+              Math.cos(exitAngle) * halfWidth * exitScale,
+              Math.sin(exitAngle) * halfHeight * exitScale,
+              rand(-2.8, -1.35)
+            );
+            const directionLength = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+            const perpX = -(to.y - from.y) / directionLength;
+            const perpY = (to.x - from.x) / directionLength;
+            const fromRotation = new THREE.Euler(rand(-.9, .9), rand(-1.0, 1.0), rand(-1.25, 1.25));
+            const baseScale = new THREE.Vector3(rand(.28, .48), rand(.36, .66), rand(1.65, 2.2));
+            mesh.scale.copy(baseScale);
             mesh.position.copy(from);
             mesh.rotation.copy(fromRotation);
             mesh.renderOrder = 2;
             shardGroup.add(mesh);
             shards.push({
-              mesh, from, to, fromRotation, toRotation,
-              delay: rand(0, .24),
+              mesh, from, to, fromRotation, baseScale, materials: materialEntries,
+              delay: rand(.015, .22),
               phase: rand(0, Math.PI * 2),
-              speed: rand(.42, .78),
-              swayX: rand(.035, .085),
-              swayY: rand(.045, .105),
-              swayZ: rand(.018, .05),
-              spinX: rand(.055, .14),
-              spinY: rand(.075, .18),
-              spinZ: rand(.09, .22)
+              orbitTurns: rand(.48, .82),
+              orbitRadiusX: rand(.18, .42),
+              orbitRadiusY: rand(.16, .36),
+              orbitDepth: rand(.18, .42),
+              arcAmount: rand(.3, .82),
+              perpX, perpY,
+              spinAxis: new THREE.Vector3(rand(-.7, .7), rand(-.7, .7), rand(-.7, .7)).normalize(),
+              spinTurns: rand(1.25, 2.45)
             });
           }
           resetScene();
@@ -2354,10 +2414,11 @@
           lastFrame = now;
 
           if (reducedMotion.matches) {
+            // Reduced-motion mode skips the shard sequence and leaves HONEY clear.
             if (progressNow !== 1) setProgress(1);
             rig.rotation.set(clamp(dragX + pointerX, -1.42, 1.42), dragY + pointerY, 0);
           } else {
-            const progress = clamp((now - revealStarted) / 2050, 0, 1);
+            const progress = clamp((now - revealStarted) / 3000, 0, 1);
             if (progress !== progressNow || progress < 1) setProgress(progress);
             const follow = 1 - Math.exp(-8.5 * Math.max(delta, .001));
             const idleYaw = Math.sin(now * .00032) * .026;
@@ -2369,23 +2430,6 @@
               const floatY = Math.sin(now * .00125) * .028 + .035 * progressNow;
               shoeRig.position.y += (floatY - shoeRig.position.y) * .025;
               shoeRig.rotation.z = Math.sin(now * .00048) * .009;
-            }
-            if (progressNow >= 1) {
-              // Independent, time-based gliding keeps the glass alive after the
-              // opening reveal; every shard has its own phase, speed and tumble.
-              shards.forEach(s => {
-                const t = now * 0.001 * s.speed + s.phase;
-                s.mesh.position.set(
-                  s.to.x + Math.sin(t * 0.73) * s.swayX,
-                  s.to.y + Math.cos(t * 0.61) * s.swayY,
-                  s.to.z + Math.sin(t * 0.47) * s.swayZ
-                );
-                s.mesh.rotation.set(
-                  s.toRotation.x + Math.sin(t * 0.68) * s.spinX,
-                  s.toRotation.y + Math.cos(t * 0.57) * s.spinY,
-                  s.toRotation.z + Math.sin(t * 0.82) * s.spinZ
-                );
-              });
             }
           }
 
