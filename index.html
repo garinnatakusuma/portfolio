@@ -2016,6 +2016,11 @@
         let revealStarted = 0, lastFrame = 0, progressNow = 0;
         let pointerX = 0, pointerY = 0, dragX = 0, dragY = 0;
         let dragId = null, lastX = 0, lastY = 0;
+        // Slow automatic yaw is enabled only while a hover-capable pointer is over the hero.
+        // Dragging always takes priority; reduced-motion users never receive this motion.
+        const hoverCapability = window.matchMedia('(hover: hover) and (pointer: fine)');
+        let hoverActive = false, hoverSpin = 0, hoverSpinSpeed = 0;
+        const hoverSpinRate = .28; // radians / second (about one full turn every 22 seconds)
         let widthNow = 0, heightNow = 0;
 
         const statusMessage = (message, isError = false) => {
@@ -2054,6 +2059,8 @@
           }
           if (rig) rig.rotation.set(0, 0, 0);
           if (shardGroup) shardGroup.rotation.set(0, 0, 0);
+          hoverSpin = 0;
+          hoverSpinSpeed = 0;
           progressNow = 0;
         };
 
@@ -2423,8 +2430,15 @@
             const follow = 1 - Math.exp(-8.5 * Math.max(delta, .001));
             const idleYaw = Math.sin(now * .00032) * .026;
             const idlePitch = Math.sin(now * .00041) * .009;
+            // A hover adds a slow, continuous turn even when the pointer is still.
+            // Its angular velocity eases in/out using frame delta, and decays to zero
+            // on pointer leave or as soon as a manual drag takes control.
+            const hoverTargetSpeed = hoverCapability.matches && hoverActive && dragId === null ? hoverSpinRate : 0;
+            const spinEase = 1 - Math.exp(-3.8 * delta);
+            hoverSpinSpeed += (hoverTargetSpeed - hoverSpinSpeed) * spinEase;
+            hoverSpin += hoverSpinSpeed * delta;
             rig.rotation.x += (clamp(dragX + pointerX + idlePitch, -1.42, 1.42) - rig.rotation.x) * follow;
-            rig.rotation.y += (dragY + pointerY + idleYaw - rig.rotation.y) * follow;
+            rig.rotation.y += (dragY + pointerY + idleYaw + hoverSpin - rig.rotation.y) * follow;
 
             if (shoeRig) {
               const floatY = Math.sin(now * .00125) * .028 + .035 * progressNow;
@@ -2551,6 +2565,11 @@
           pointerX = clamp(-y * .13, -.28, .28);
         };
 
+        stage.addEventListener('pointerenter', event => {
+          if (hoverCapability.matches && event.pointerType !== 'touch' && !reducedMotion.matches) {
+            hoverActive = true;
+          }
+        });
         stage.addEventListener('pointermove', event => {
           if (dragId !== event.pointerId) {
             tiltFromPointer(event);
@@ -2580,10 +2599,13 @@
           if (dragId !== event.pointerId) return;
           dragId = null;
           if (stage.hasPointerCapture?.(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+          // Resume only if the hover-capable pointer is still physically over the stage.
+          hoverActive = hoverCapability.matches && !reducedMotion.matches && stage.matches(':hover');
         };
         stage.addEventListener('pointerup', releaseDrag);
         stage.addEventListener('pointercancel', releaseDrag);
         stage.addEventListener('pointerleave', () => {
+          hoverActive = false;
           if (dragId === null) pointerX = pointerY = 0;
         });
         stage.addEventListener('keydown', event => {
@@ -2608,6 +2630,8 @@
         reducedMotion.addEventListener?.('change', () => {
           if (!active || !sceneReady) return;
           if (reducedMotion.matches) {
+            hoverActive = false;
+            hoverSpinSpeed = 0;
             setProgress(1);
             startFrame();
           } else {
