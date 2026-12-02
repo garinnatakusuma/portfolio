@@ -13,7 +13,7 @@
   <meta property="og:title" content="Garin Nata Kusuma — Footwear Design & Engineering" />
   <meta property="og:description" content="Turning narratives into functional footwear — from concept development to technical design and manufacturing." />
   <meta property="og:url" content="https://garinnatakusuma.github.io/PORTOFOLIO/" />
-  <meta property="og:image" content="https://garinnatakusuma.github.io/PORTOFOLIO/HONEY-hero-preview.webp" />
+  <meta property="og:image" content="https://garinnatakusuma.github.io/portfolio/HONEY-hero-preview.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="HONEY-hero-preview.webp" fetchpriority="high" />
   <title>Garin Nata Kusuma — Footwear Design & Engineering</title>
@@ -2287,21 +2287,29 @@
           }
           statusMessage('LOADING HONEY / 3D MODEL');
           try {
-            const [threeModule, loaderModule] = await Promise.all([
+            // HONEY.glb requires KHR_draco_mesh_compression.
+            // GLTFLoader handles EXT_texture_webp natively in WebP-capable browsers.
+            const threeCdn = 'https://cdn.jsdelivr.net/npm/three@0.178.0';
+            const [threeModule, loaderModule, dracoModule] = await Promise.all([
               import('three'),
-              import('https://cdn.jsdelivr.net/npm/three@0.178.0/examples/jsm/loaders/GLTFLoader.js')
+              import(`${threeCdn}/examples/jsm/loaders/GLTFLoader.js`),
+              import(`${threeCdn}/examples/jsm/loaders/DRACOLoader.js`)
             ]);
             THREE = threeModule;
             initScene();
             const loader = new loaderModule.GLTFLoader();
+            const dracoLoader = new dracoModule.DRACOLoader();
+            dracoLoader.setDecoderPath(`${threeCdn}/examples/jsm/libs/draco/`);
+            loader.setDRACOLoader(dracoLoader);
+            const heroAssetBase = new URL('./', document.baseURI);
             const onProgress = event => {
               if (event.total) {
                 const percent = clamp(Math.round(event.loaded / event.total * 100), 0, 100);
                 statusMessage(`LOADING HONEY / ${percent}%`);
               }
             };
-            const shoeLoad = loader.loadAsync('HONEY.glb', onProgress);
-            const glassLoad = loader.loadAsync('simple_glass.glb').catch(error => {
+            const shoeLoad = loader.loadAsync(new URL('HONEY.glb', heroAssetBase).href, onProgress);
+            const glassLoad = loader.loadAsync(new URL('simple_glass.glb', heroAssetBase).href).catch(error => {
               console.warn('simple_glass.glb unavailable; using lightweight glass panels instead.', error);
               return null;
             });
@@ -2319,10 +2327,11 @@
               startFrame();
             }
           } catch (error) {
-            console.error('HONEY.glb could not be rendered in the #home hero.', error);
+            console.error('HONEY.glb could not be rendered in the #home hero. Check the model URL, GLB binary format, and compression decoder.', error);
             stage.classList.add('is-error');
             status.classList.remove('is-hidden');
-            statusMessage('3D UNAVAILABLE / STATIC PREVIEW', true);
+            const failureReason = String(error?.message || error || 'Unknown model error').replace(/\\s+/g, ' ').slice(0, 72);
+            statusMessage(`3D UNAVAILABLE / ${failureReason}`, true);
             canvas.style.display = 'none';
             const poster = stage.querySelector('.hero-3d-poster');
             if (poster) poster.style.opacity = '.86';
