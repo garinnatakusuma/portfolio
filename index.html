@@ -1789,39 +1789,90 @@
       z-index: 4;
       left: 50%;
       bottom: 5%;
-      display: inline-flex;
+      display: grid;
+      grid-template-columns: 12px minmax(0,1fr) auto;
+      grid-template-rows: auto 4px;
       align-items: center;
-      gap: 9px;
+      column-gap: 10px;
+      row-gap: 8px;
+      width: min(310px, calc(100% - 24px));
       max-width: calc(100% - 24px);
-      padding: 8px 12px;
-      border: 1px solid rgba(237,110,3,.28);
-      border-radius: 999px;
-      color: #c7b9aa;
-      background: rgba(16,16,18,.66);
-      box-shadow: 0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.055);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font: 500 .55rem var(--mono);
-      letter-spacing: .09em;
+      padding: 12px 14px;
+      border: 1px solid rgba(237,110,3,.58);
+      border-radius: 12px;
+      color: #f8f7f4;
+      background: rgba(16,16,18,.94);
+      box-shadow: 0 12px 32px rgba(0,0,0,.42), 0 0 24px rgba(237,110,3,.09), inset 0 1px 0 rgba(255,255,255,.085);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font: 600 .58rem var(--mono);
+      letter-spacing: .085em;
       text-transform: uppercase;
-      white-space: nowrap;
+      white-space: normal;
       transform: translateX(-50%);
+      opacity: 1;
+      visibility: visible;
       transition: opacity .35s ease, visibility .35s ease;
       pointer-events: none;
     }
-    #home .hero-3d-status i {
+    #home .hero-3d-status > i {
       display: block;
-      width: 11px;
-      height: 11px;
-      flex: 0 0 11px;
-      border: 1.5px solid rgba(237,110,3,.25);
-      border-top-color: var(--orange);
-      border-right-color: var(--orange);
+      grid-column: 1;
+      grid-row: 1;
+      width: 12px;
+      height: 12px;
+      border: 1.6px solid rgba(237,110,3,.3);
+      border-top-color: #ed6e03;
+      border-right-color: #ed6e03;
       border-radius: 50%;
       animation: home3DLoaderSpin .8s linear infinite;
     }
+    #home .hero-3d-status > span {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: #f8f7f4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #home .hero-3d-status .hero-3d-progress-value {
+      grid-column: 3;
+      grid-row: 1;
+      color: #ffb579;
+      font: 700 .57rem var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    #home .hero-3d-progress {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: block;
+      width: 100%;
+      height: 4px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(248,247,244,.16);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,.45);
+    }
+    #home .hero-3d-progress-fill {
+      display: block;
+      width: 3%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #b94e00, #ed6e03, #ffd0a6);
+      box-shadow: 0 0 12px rgba(237,110,3,.58);
+      transition: width .2s ease-out;
+    }
+    #home .hero-3d-status.is-indeterminate .hero-3d-progress-fill {
+      width: 30%;
+      animation: home3DProgressIndeterminate 1.15s ease-in-out infinite;
+    }
+    @keyframes home3DProgressIndeterminate {
+      from { transform: translateX(-115%); }
+      to { transform: translateX(350%); }
+    }
     @keyframes home3DLoaderSpin { to { transform: rotate(360deg); } }
-    #home .hero-3d-wrap.is-ready .hero-3d-status {
+    #home .hero-3d-status.is-hidden {
       opacity: 0;
       visibility: hidden;
     }
@@ -1829,7 +1880,10 @@
       opacity: 1;
       visibility: visible;
     }
-    #home .hero-3d-wrap.is-error .hero-3d-status i { display: none; }
+    #home .hero-3d-wrap.is-error .hero-3d-status > i,
+    #home .hero-3d-wrap.is-error .hero-3d-progress { display: none; }
+    #home .hero-3d-wrap.is-error .hero-3d-status > span { grid-column: 1 / -1; }
+    #home .hero-3d-wrap.is-error .hero-3d-progress-value { display: none; }
     #home .hero-3d-wrap.is-error img.hero-3d-poster { opacity: 0; visibility: hidden; }
     @media (max-width: 760px) {
       #home .hero-shoe-wrap.hero-3d-wrap {
@@ -1837,7 +1891,7 @@
         width: min(97vw, 620px);
         height: min(72svh, 590px);
       }
-      #home .hero-3d-status { bottom: 4%; font-size: .49rem; }
+      #home .hero-3d-status { bottom: 4%; width: min(290px, calc(100% - 24px)); font-size: .52rem; }
     }
     @media (max-width: 420px) {
       #home .hero-shoe-wrap.hero-3d-wrap {
@@ -1845,13 +1899,13 @@
         width: 100vw;
         height: 64svh;
       }
-      #home .hero-3d-status { bottom: 3%; }
+      #home .hero-3d-status { bottom: 3%; width: calc(100% - 28px); padding: 10px 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
       #home .hero-3d-canvas,
       #home .hero-3d-poster,
-      #home .hero-3d-status { transition-duration: .01ms !important; }
-      #home .hero-3d-status i { animation: none !important; }
+      #home .hero-3d-status, #home .hero-3d-progress-fill { transition-duration: .01ms !important; }
+      #home .hero-3d-status > i, #home .hero-3d-status.is-indeterminate .hero-3d-progress-fill { animation: none !important; }
       #home .hero-shoe-wrap.hero-3d-wrap { scroll-behavior: auto; }
     }
 </style>
@@ -1973,7 +2027,10 @@
           <img class="hero-3d-poster" data-no-loader="true" src="HONEY-hero-preview.webp" alt="HONEY footwear model preview while the interactive 3D model loads" loading="eager" decoding="async" fetchpriority="high" />
           <canvas class="hero-3d-canvas" id="hero3DCanvas" aria-hidden="true"></canvas>
           <div class="hero-3d-status" id="hero3DStatus" role="status" aria-live="polite">
-            <i aria-hidden="true"></i><span>LOADING HONEY / 3D MODEL</span>
+            <i aria-hidden="true"></i>
+            <span>PREPARING HONEY / 3D SCENE</span>
+            <strong class="hero-3d-progress-value" id="hero3DProgressValue">0%</strong>
+            <div class="hero-3d-progress" aria-hidden="true"><span class="hero-3d-progress-fill" id="hero3DProgressFill"></span></div>
           </div>
         </div>
         <div class="hero-featured"><span>FOOTWEAR MODEL / 01</span><strong>HONEY</strong></div>
@@ -1996,7 +2053,9 @@
         const canvas = hero?.querySelector('#hero3DCanvas');
         const status = hero?.querySelector('#hero3DStatus');
         const statusText = status?.querySelector('span');
-        if (!hero || !stage || !canvas || !status || !statusText) return;
+        const statusProgressFill = status?.querySelector('#hero3DProgressFill');
+        const statusProgressValue = status?.querySelector('#hero3DProgressValue');
+        if (!hero || !stage || !canvas || !status || !statusText || !statusProgressFill || !statusProgressValue) return;
 
         // This optional poster is intentionally excluded from the portfolio-wide image loader.
         // If it is missing from the deploy, hide it quietly; never put a blur/error panel over WebGL.
@@ -2012,7 +2071,7 @@
         let THREE, RoomEnvironmentClass, renderer, scene, camera, rig, content, shoeRig, shardGroup, environmentTarget;
         let shoeBaseScale = 1, shoeLength = 8, shards = [];
         let resizeObserver, intersectionObserver, raf = 0;
-        let active = false, loadStarted = false, sceneReady = false;
+        let active = false, loadStarted = false, sceneReady = false, firstFrameRendered = false;
         let revealStarted = 0, lastFrame = 0, progressNow = 0;
         let pointerX = 0, pointerY = 0, dragX = 0, dragY = 0;
         let dragId = null, lastX = 0, lastY = 0;
@@ -2020,12 +2079,20 @@
         // Dragging always takes priority; reduced-motion users never receive this motion.
         const hoverCapability = window.matchMedia('(hover: hover) and (pointer: fine)');
         let hoverActive = false, hoverSpin = 0, hoverSpinSpeed = 0;
-        const hoverSpinRate = .28; // radians / second (about one full turn every 22 seconds)
+        const hoverSpinRate = .82; // radians / second (about one full turn every 7.7 seconds)
         let widthNow = 0, heightNow = 0;
 
-        const statusMessage = (message, isError = false) => {
+        const statusMessage = (message, isError = false, progress = null) => {
           statusText.textContent = message;
           stage.classList.toggle('is-error', isError);
+          if (progress === null || !Number.isFinite(progress)) {
+            status.classList.add('is-indeterminate');
+          } else {
+            const safeProgress = clamp(progress, 0, 100);
+            status.classList.remove('is-indeterminate');
+            statusProgressFill.style.width = `${safeProgress}%`;
+            statusProgressValue.textContent = `${Math.round(safeProgress)}%`;
+          }
         };
         const stopFrame = () => {
           if (raf) cancelAnimationFrame(raf);
@@ -2448,6 +2515,12 @@
           }
 
           renderer.render(scene, camera);
+          // Keep the loading panel visible until Three.js has completed a real frame.
+          if (!firstFrameRendered) {
+            firstFrameRendered = true;
+            statusMessage('HONEY / 3D READY', false, 100);
+            status.classList.add('is-hidden');
+          }
           if (!reducedMotion.matches) raf = requestAnimationFrame(render);
         };
 
@@ -2491,11 +2564,13 @@
           }
           loadStarted = true;
           status.classList.remove('is-hidden');
+          status.classList.remove('is-indeterminate');
+          statusMessage('PREPARING 3D ENGINE', false, 3);
           if (window.location.protocol === 'file:') {
             statusMessage('RUN VIA LOCAL SERVER / WEB HOST', true);
             return;
           }
-          statusMessage('LOADING HONEY / 3D MODEL');
+          statusMessage('CONNECTING 3D ASSETS', false, 6);
           try {
             // HONEY uses Draco geometry compression and embedded WebP textures.
             // The official GLTFLoader supports WebP; DRACOLoader decodes its mesh.
@@ -2519,24 +2594,47 @@
             loader.setDRACOLoader(dracoLoader);
 
             const heroAssetBase = new URL('./', document.baseURI);
-            const onProgress = event => {
-              if (event.total) {
-                const percent = clamp(Math.round(event.loaded / event.total * 100), 0, 100);
-                statusMessage(`LOADING HONEY / ${percent}%`);
+            let shoeDownload = 0;
+            let glassDownload = 0;
+            const updateAssetProgress = label => {
+              const combined = 6 + shoeDownload * 70 + glassDownload * 16;
+              statusMessage(`${label}`, false, Math.min(92, combined));
+            };
+            const onShoeProgress = event => {
+              if (event.total > 0) {
+                shoeDownload = clamp(event.loaded / event.total, 0, 1);
+                updateAssetProgress(`DOWNLOADING HONEY / ${Math.round(shoeDownload * 100)}%`);
+              } else {
+                statusMessage('DOWNLOADING HONEY / WAITING FOR DATA', false, null);
               }
             };
-            const shoeLoad = loader.loadAsync(new URL('HONEY.glb', heroAssetBase).href, onProgress);
-            const glassLoad = loader.loadAsync(new URL('simple_glass.glb', heroAssetBase).href).catch(error => {
+            const onGlassProgress = event => {
+              if (event.total > 0) {
+                glassDownload = clamp(event.loaded / event.total, 0, 1);
+                updateAssetProgress(`DOWNLOADING GLASS / ${Math.round(glassDownload * 100)}%`);
+              } else {
+                statusMessage('DOWNLOADING GLASS / WAITING FOR DATA', false, null);
+              }
+            };
+            statusMessage('DOWNLOADING HONEY + GLASS', false, 6);
+            const shoeLoad = loader.loadAsync(new URL('HONEY.glb', heroAssetBase).href, onShoeProgress);
+            const glassLoad = loader.loadAsync(new URL('simple_glass.glb', heroAssetBase).href, onGlassProgress).catch(error => {
               console.warn('simple_glass.glb unavailable; using a beveled physical-glass fallback.', error);
+              glassDownload = 1;
+              updateAssetProgress('PREPARING GLASS FALLBACK');
               return null;
             });
             const [shoeGltf, glassGltf] = await Promise.all([shoeLoad, glassLoad]);
+            shoeDownload = 1;
+            glassDownload = 1;
+            statusMessage('BUILDING HONEY / GLASS SCENE', false, 94);
             if (!hero.isConnected) return;
             addShoe(shoeGltf.scene);
+            statusMessage('PREPARING GLASS SHARDS', false, 97);
             makeShards(glassGltf?.scene || null);
+            statusMessage('WAITING FOR FIRST 3D FRAME', false, 99);
             sceneReady = true;
             stage.classList.add('is-ready');
-            status.classList.add('is-hidden');
             if (active) {
               revealStarted = performance.now();
               resetScene();
@@ -2548,6 +2646,7 @@
             console.error('HONEY.glb could not be rendered in the #home hero. Check the model URL, GLB binary format, and Draco decoder.', error);
             stage.classList.add('is-error');
             status.classList.remove('is-hidden');
+            status.classList.remove('is-indeterminate');
             const failureReason = String(error?.message || error || 'Unknown model error').replace(/\s+/g, ' ').slice(0, 72);
             statusMessage(`3D UNAVAILABLE / ${failureReason}`, true);
             canvas.style.display = 'none';
