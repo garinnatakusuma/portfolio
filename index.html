@@ -2117,8 +2117,13 @@
           const bounds = new THREE.Box3().setFromObject(gltfScene);
           const center = bounds.getCenter(new THREE.Vector3());
           const size = bounds.getSize(new THREE.Vector3());
-          shoeLength = Math.max(size.x, size.y, size.z) || 8;
-          gltfScene.position.sub(center);
+          const sourceLength = Math.max(size.x, size.y, size.z) || 1;
+          // HONEY.glb is authored in metres (about 0.075 units long). Normalize it
+          // into the hero scene's world scale so it fills the stage instead of appearing tiny.
+          shoeLength = 4.4;
+          const normalizationScale = shoeLength / sourceLength;
+          gltfScene.scale.setScalar(normalizationScale);
+          gltfScene.position.copy(center).multiplyScalar(-normalizationScale);
           // HONEY.glb's longest dimension is Z; rotate it horizontally for a clear side-on footwear view.
           gltfScene.rotation.y = Math.PI / 2;
           gltfScene.rotation.x = -.035;
@@ -2276,6 +2281,10 @@
           }
           loadStarted = true;
           status.classList.remove('is-hidden');
+          if (window.location.protocol === 'file:') {
+            statusMessage('RUN VIA LOCAL SERVER / WEB HOST', true);
+            return;
+          }
           statusMessage('LOADING HONEY / 3D MODEL');
           try {
             const [threeModule, loaderModule] = await Promise.all([
@@ -2842,7 +2851,7 @@
 </span><span aria-label="Canva" class="project-software-icon" role="listitem" title="Canva">
 <img alt="" data-no-loader="true" decoding="async" fetchpriority="low" height="28" loading="lazy" onerror="this.hidden=true;this.parentElement.classList.add('is-missing')" src="canvalogo.png" width="28"/>
 </span>
-</div><p><strong>Lifestyle defiance &amp; social connectivity.</strong> A visual manifesto against systemic oppression, representing solidarity, equality, and the refusal to be silenced.</p><div class="project-tags"><span>Lifestyle</span><span>Solidarity</span><span>Social statement</span></div><span class="project-note">2D/3D design process, riot-inspired moodboards &amp; meaning analysis.</span><a class="project-link" href="https://drive.google.com/file/d/1qkz-ZhHQKPihxJOI2K_Ag1Ji7ZhmGEoL/view?usp=drive_link" rel="noopener" target="_blank"><span>Explore documentation</span><span>↗</span></a></div></div>
+</div><p><strong>Lifestyle defiance &amp; social connectivity.</strong> A visual manifesto against systemic oppression, representing solidarity, equality, and the refusal to be silenced.</p><div class="project-tags"><span>Lifestyle</span><span>Solidarity</span><span>Social statement</span></div><span class="project-note">2D/3D design process, riot-inspired moodboards &amp; meaning analysis.</span><a class="project-link" href="https://drive.google.com/file/d/1eip6EOxOLehpZ1GeHfPs8fF7VgNCyfJW/view?usp=drive_link" rel="noopener" target="_blank"><span>Explore documentation</span><span>↗</span></a></div></div>
               </div>
             </div>
           </article>
