@@ -21,6 +21,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.module.js"
+      }
+    }
+  </script>
   <!-- Performance: load the 3D viewer library shortly before the technical section is visible. -->
   <script>
     (() => {
@@ -1711,6 +1718,124 @@
 #skills .skill-card .chips span:hover{transform:none;background:none;border-color:rgba(255,255,255,.07)}
 #skills .skill-scroll.is-ping .chips span{color:rgba(194,188,181,.4)}
 #skills .skill-scroll.is-ping .chips span.is-focus{color:#fff4e6;padding-left:6px}
+
+    /* #home only — HONEY.glb + interactive glass-shard stage */
+    #home .hero-shoe-wrap.hero-3d-wrap {
+      z-index: 2;
+      left: 50%;
+      top: 49%;
+      width: min(91vw, 860px);
+      height: min(76svh, 650px);
+      display: block;
+      overflow: visible;
+      transform: translate(-50%, -50%);
+      animation: none !important;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #home .hero-shoe-wrap.hero-3d-wrap:active { cursor: grabbing; }
+    #home .hero-3d-canvas {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      outline: none;
+      transition: opacity .72s ease;
+    }
+    #home .hero-3d-wrap.is-ready .hero-3d-canvas { opacity: 1; }
+    #home .hero-shoe-wrap.hero-3d-wrap img.hero-3d-poster {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      object-fit: contain;
+      object-position: center;
+      opacity: .38;
+      filter: drop-shadow(0 28px 34px rgba(0,0,0,.5));
+      transform: none;
+      animation: none !important;
+      transition: opacity .62s ease;
+      pointer-events: none;
+    }
+    #home .hero-3d-wrap.is-ready img.hero-3d-poster { opacity: 0; }
+    #home .hero-3d-status {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: 5%;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      max-width: calc(100% - 24px);
+      padding: 8px 12px;
+      border: 1px solid rgba(237,110,3,.28);
+      border-radius: 999px;
+      color: #c7b9aa;
+      background: rgba(16,16,18,.66);
+      box-shadow: 0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.055);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font: 500 .55rem var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transform: translateX(-50%);
+      transition: opacity .35s ease, visibility .35s ease;
+      pointer-events: none;
+    }
+    #home .hero-3d-status i {
+      display: block;
+      width: 11px;
+      height: 11px;
+      flex: 0 0 11px;
+      border: 1.5px solid rgba(237,110,3,.25);
+      border-top-color: var(--orange);
+      border-right-color: var(--orange);
+      border-radius: 50%;
+      animation: home3DLoaderSpin .8s linear infinite;
+    }
+    @keyframes home3DLoaderSpin { to { transform: rotate(360deg); } }
+    #home .hero-3d-wrap.is-ready .hero-3d-status {
+      opacity: 0;
+      visibility: hidden;
+    }
+    #home .hero-3d-wrap.is-error .hero-3d-status {
+      opacity: 1;
+      visibility: visible;
+    }
+    #home .hero-3d-wrap.is-error .hero-3d-status i { display: none; }
+    #home .hero-3d-wrap.is-error img.hero-3d-poster { opacity: .86; }
+    @media (max-width: 760px) {
+      #home .hero-shoe-wrap.hero-3d-wrap {
+        top: 47%;
+        width: min(97vw, 620px);
+        height: min(72svh, 590px);
+      }
+      #home .hero-3d-status { bottom: 4%; font-size: .49rem; }
+    }
+    @media (max-width: 420px) {
+      #home .hero-shoe-wrap.hero-3d-wrap {
+        top: 47%;
+        width: 100vw;
+        height: 64svh;
+      }
+      #home .hero-3d-status { bottom: 3%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #home .hero-3d-canvas,
+      #home .hero-3d-poster,
+      #home .hero-3d-status { transition-duration: .01ms !important; }
+      #home .hero-3d-status i { animation: none !important; }
+    }
 </style>
 </head>
 <body>
@@ -1826,8 +1951,12 @@
           <span class="orbit-dot d1"></span><span class="orbit-dot d2"></span><span class="orbit-dot d3"></span>
         </div>
         <div class="hero-product-glow" aria-hidden="true"></div>
-        <div class="hero-shoe-wrap">
-          <img src="HERO_IFCC.png" alt="IFCC trail footwear concept — olive green upper, orange details and rugged black outsole" loading="eager" decoding="async" fetchpriority="high" />
+        <div class="hero-shoe-wrap hero-3d-wrap" id="hero3DStage" role="group" tabindex="0" aria-label="Interactive 3D HONEY footwear showcase. Use arrow keys or drag to orbit the model.">
+          <img class="hero-3d-poster" src="HERO_IFCC.png" alt="Portfolio footwear preview while the HONEY 3D model loads" loading="eager" decoding="async" fetchpriority="high" />
+          <canvas class="hero-3d-canvas" id="hero3DCanvas" aria-hidden="true"></canvas>
+          <div class="hero-3d-status" id="hero3DStatus" role="status" aria-live="polite">
+            <i aria-hidden="true"></i><span>LOADING HONEY / 3D MODEL</span>
+          </div>
         </div>
         <div class="hero-featured"><span>IFCC 2026 / FEATURED ENTRY</span><strong>SCAR FLOW × REISEN</strong></div>
         <span class="orbit-label one">Concept / 3D / Form</span>
@@ -1841,6 +1970,452 @@
         <span>INDEPENDENT DESIGN PRACTICE · INDONESIA</span>
       </div>
     </header>
+
+    <script type="module">
+      (() => {
+        const hero = document.getElementById('home');
+        const stage = hero?.querySelector('#hero3DStage');
+        const canvas = hero?.querySelector('#hero3DCanvas');
+        const status = hero?.querySelector('#hero3DStatus');
+        const statusText = status?.querySelector('span');
+        if (!hero || !stage || !canvas || !status || !statusText) return;
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        const rand = (a, b) => a + Math.random() * (b - a);
+
+        let THREE, renderer, scene, camera, rig, content, shoeRig;
+        let shoeBaseScale = 1, shoeLength = 8, shards = [];
+        let resizeObserver, intersectionObserver, raf = 0;
+        let active = false, loadStarted = false, sceneReady = false;
+        let revealStarted = 0, lastFrame = 0, progressNow = 0;
+        let pointerX = 0, pointerY = 0, dragX = 0, dragY = 0;
+        let dragId = null, lastX = 0, lastY = 0;
+        let widthNow = 0, heightNow = 0;
+
+        const statusMessage = (message, isError = false) => {
+          statusText.textContent = message;
+          stage.classList.toggle('is-error', isError);
+        };
+        const stopFrame = () => {
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+        };
+        const spring = value => {
+          const t = clamp(value, 0, 1);
+          return 1 - Math.exp(-7.2 * t) * Math.cos(9.4 * t);
+        };
+
+        const resetScene = () => {
+          shards.forEach(s => {
+            s.mesh.position.copy(s.from);
+            s.mesh.rotation.copy(s.fromRotation);
+          });
+          if (shoeRig) {
+            shoeRig.scale.setScalar(shoeBaseScale * .93);
+            shoeRig.position.y = -.035;
+          }
+          if (rig) rig.rotation.set(0, 0, 0);
+          progressNow = 0;
+        };
+
+        const setProgress = value => {
+          progressNow = value;
+          shards.forEach(s => {
+            const local = clamp((value - s.delay) / (1 - s.delay * .55), 0, 1);
+            const eased = spring(local);
+            s.mesh.position.lerpVectors(s.from, s.to, eased);
+            s.mesh.rotation.set(
+              s.fromRotation.x + (s.toRotation.x - s.fromRotation.x) * eased,
+              s.fromRotation.y + (s.toRotation.y - s.fromRotation.y) * eased,
+              s.fromRotation.z + (s.toRotation.z - s.fromRotation.z) * eased
+            );
+          });
+          if (shoeRig) {
+            const grow = .93 + .07 * (1 - Math.pow(1 - clamp(value, 0, 1), 3));
+            shoeRig.scale.setScalar(shoeBaseScale * grow);
+            shoeRig.position.y = -.035 + .07 * clamp(value, 0, 1);
+          }
+        };
+
+        const resizeRenderer = () => {
+          if (!renderer || !camera) return;
+          const w = Math.max(1, stage.clientWidth);
+          const h = Math.max(1, stage.clientHeight);
+          if (w !== widthNow || h !== heightNow) {
+            widthNow = w;
+            heightNow = h;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.position.z = w < 760 ? 10.2 : 9.1;
+            camera.position.y = w < 760 ? .12 : .06;
+            camera.updateProjectionMatrix();
+          }
+          // Recalculate this even when dimensions did not change: the GLB arrives after renderer setup.
+          if (shoeRig) {
+            const halfView = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+            shoeBaseScale = clamp((halfView * 1.36) / shoeLength, .31, .69);
+            shoeRig.scale.setScalar(shoeBaseScale * (.93 + .07 * progressNow));
+          }
+        };
+
+        const initScene = () => {
+          const w = Math.max(1, stage.clientWidth);
+          const h = Math.max(1, stage.clientHeight);
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(36, w / h, .08, 80);
+          camera.position.set(0, .06, 9.1);
+          rig = new THREE.Group();
+          content = new THREE.Group();
+          scene.add(rig);
+          rig.add(content);
+
+          scene.add(new THREE.HemisphereLight(0xf1e6d9, 0x28202a, 1.8));
+          const key = new THREE.DirectionalLight(0xffe5c9, 2.65);
+          key.position.set(4.6, 5.2, 6.5);
+          scene.add(key);
+          const fill = new THREE.DirectionalLight(0xb7d5ff, 1.25);
+          fill.position.set(-5, 1.4, 3.8);
+          scene.add(fill);
+          const rim = new THREE.DirectionalLight(0xed6e03, 1.05);
+          rim.position.set(1.2, 3.2, -4.5);
+          scene.add(rim);
+          const lowerFill = new THREE.PointLight(0xc88c58, .48, 12);
+          lowerFill.position.set(-2.2, -3.2, 3);
+          scene.add(lowerFill);
+
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            alpha: true,
+            antialias: (window.devicePixelRatio || 1) <= 1.25,
+            powerPreference: 'high-performance'
+          });
+          renderer.setClearColor(0x000000, 0);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
+          widthNow = 0;
+          heightNow = 0;
+          resizeRenderer();
+
+          if ('ResizeObserver' in window) {
+            resizeObserver = new ResizeObserver(() => {
+              resizeRenderer();
+              if (active) startFrame();
+            });
+            resizeObserver.observe(stage);
+          } else {
+            window.addEventListener('resize', () => {
+              resizeRenderer();
+              if (active) startFrame();
+            }, { passive: true });
+          }
+        };
+
+        const addShoe = gltfScene => {
+          const bounds = new THREE.Box3().setFromObject(gltfScene);
+          const center = bounds.getCenter(new THREE.Vector3());
+          const size = bounds.getSize(new THREE.Vector3());
+          shoeLength = Math.max(size.x, size.y, size.z) || 8;
+          gltfScene.position.sub(center);
+          // HONEY.glb's longest dimension is Z; rotate it horizontally for a clear side-on footwear view.
+          gltfScene.rotation.y = Math.PI / 2;
+          gltfScene.rotation.x = -.035;
+          gltfScene.traverse(object => {
+            if (!object.isMesh) return;
+            object.castShadow = false;
+            object.receiveShadow = false;
+            const mats = Array.isArray(object.material) ? object.material : [object.material];
+            mats.forEach(material => {
+              if (!material) return;
+              if ('metalness' in material) material.metalness = Math.min(material.metalness, .34);
+              if ('roughness' in material) material.roughness = Math.max(material.roughness, .58);
+              material.needsUpdate = true;
+            });
+          });
+          shoeRig = new THREE.Group();
+          shoeRig.add(gltfScene);
+          shoeRig.position.y = -.035;
+          content.add(shoeRig);
+          resizeRenderer();
+          shoeRig.scale.setScalar(shoeBaseScale * .93);
+        };
+
+        const makeShards = glassScene => {
+          let prototype = glassScene || null;
+          if (prototype) {
+            const box = new THREE.Box3().setFromObject(prototype);
+            prototype.position.sub(box.getCenter(new THREE.Vector3()));
+            prototype.traverse(object => {
+              if (!object.isMesh) return;
+              const mats = Array.isArray(object.material) ? object.material : [object.material];
+              mats.forEach(material => {
+                if (!material) return;
+                material.transparent = true;
+                material.opacity = Math.max(material.opacity ?? .12, .22);
+                material.depthWrite = false;
+                material.side = THREE.DoubleSide;
+                if (material.color) material.color.set('#c7e2f2');
+                if ('roughness' in material) material.roughness = .16;
+                if ('metalness' in material) material.metalness = .08;
+                if (material.emissive) material.emissive.set('#314d62');
+                if ('emissiveIntensity' in material) material.emissiveIntensity = .14;
+                material.needsUpdate = true;
+              });
+              object.renderOrder = 2;
+            });
+          }
+
+          const fallbackGeometry = prototype ? null : new THREE.PlaneGeometry(1.35, 1.7);
+          const fallbackMaterial = prototype ? null : new THREE.MeshPhysicalMaterial({
+            color: 0xb9d7ec, metalness: .12, roughness: .12,
+            transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false
+          });
+
+          shards = [];
+          const viewH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const halfH = viewH;
+          const halfW = viewH * camera.aspect;
+          for (let i = 0; i < 18; i++) {
+            const mesh = prototype ? prototype.clone(true) : new THREE.Mesh(fallbackGeometry, fallbackMaterial);
+            const side = Math.random() > .5 ? 1 : -1;
+            mesh.scale.set(rand(.31, .58), rand(.48, .78), rand(.48, .82));
+            const from = new THREE.Vector3(rand(-.9, .9), rand(-.85, .85), rand(1.0, 2.0));
+            const to = new THREE.Vector3();
+            const layout = i % 4;
+            if (layout < 2) {
+              to.set(side * halfW * rand(.67, .79), rand(-.34, .34) * halfH, rand(-1.25, -.45));
+            } else if (layout === 2) {
+              to.set(rand(-.55, .55) * halfW, side * halfH * rand(.63, .76), rand(-1.0, -.35));
+            } else {
+              to.set(side * halfW * rand(.55, .68), -side * halfH * rand(.44, .62), rand(-1.45, -.65));
+            }
+            const fromRotation = new THREE.Euler(rand(-.65, .65), rand(-.7, .7), rand(-1.05, 1.05));
+            const toRotation = new THREE.Euler(
+              fromRotation.x + rand(-1.05, 1.05),
+              fromRotation.y + rand(-1.2, 1.2),
+              fromRotation.z + rand(-1.25, 1.25)
+            );
+            mesh.position.copy(from);
+            mesh.rotation.copy(fromRotation);
+            mesh.renderOrder = 2;
+            content.add(mesh);
+            shards.push({
+              mesh, from, to, fromRotation, toRotation,
+              delay: rand(0, .24), drift: rand(.00035, .0008), phase: rand(0, Math.PI * 2)
+            });
+          }
+          resetScene();
+        };
+
+        const render = now => {
+          raf = 0;
+          if (!active || !renderer || !sceneReady || document.hidden) return;
+          const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
+          lastFrame = now;
+
+          if (reducedMotion.matches) {
+            if (progressNow !== 1) setProgress(1);
+            rig.rotation.set(dragX, dragY, 0);
+          } else {
+            const progress = clamp((now - revealStarted) / 2050, 0, 1);
+            if (progress !== progressNow || progress < 1) setProgress(progress);
+            const follow = 1 - Math.exp(-7.5 * Math.max(delta, .001));
+            rig.rotation.x += (pointerX + dragX - rig.rotation.x) * follow;
+            rig.rotation.y += (pointerY + dragY - rig.rotation.y) * follow;
+            if (shoeRig) {
+              const floatY = Math.sin(now * .00125) * .028 + .035 * progressNow;
+              shoeRig.position.y += (floatY - shoeRig.position.y) * .025;
+            }
+            if (progressNow >= 1) {
+              shards.forEach(s => { s.mesh.rotation.z += Math.sin(now * s.drift + s.phase) * .00018; });
+            }
+          }
+
+          renderer.render(scene, camera);
+          if (!reducedMotion.matches) raf = requestAnimationFrame(render);
+        };
+
+        const startFrame = () => {
+          if (!active || !sceneReady || raf || document.hidden) return;
+          raf = requestAnimationFrame(render);
+        };
+
+        const enterHero = () => {
+          active = true;
+          lastFrame = 0;
+          revealStarted = performance.now();
+          pointerX = pointerY = dragX = dragY = 0;
+          if (sceneReady) {
+            resetScene();
+            if (reducedMotion.matches) setProgress(1);
+            startFrame();
+          } else {
+            loadHeroAssets();
+          }
+        };
+
+        const leaveHero = () => {
+          active = false;
+          lastFrame = 0;
+          stopFrame();
+          pointerX = pointerY = dragX = dragY = 0;
+          if (sceneReady) resetScene();
+        };
+
+        const loadHeroAssets = async () => {
+          if (loadStarted) {
+            if (sceneReady && active) {
+              revealStarted = performance.now();
+              resetScene();
+              if (reducedMotion.matches) setProgress(1);
+              startFrame();
+            }
+            return;
+          }
+          loadStarted = true;
+          status.classList.remove('is-hidden');
+          statusMessage('LOADING HONEY / 3D MODEL');
+          try {
+            const [threeModule, loaderModule] = await Promise.all([
+              import('three'),
+              import('https://cdn.jsdelivr.net/npm/three@0.178.0/examples/jsm/loaders/GLTFLoader.js')
+            ]);
+            THREE = threeModule;
+            initScene();
+            const loader = new loaderModule.GLTFLoader();
+            const onProgress = event => {
+              if (event.total) {
+                const percent = clamp(Math.round(event.loaded / event.total * 100), 0, 100);
+                statusMessage(`LOADING HONEY / ${percent}%`);
+              }
+            };
+            const shoeLoad = loader.loadAsync('HONEY.glb', onProgress);
+            const glassLoad = loader.loadAsync('simple_glass.glb').catch(error => {
+              console.warn('simple_glass.glb unavailable; using lightweight glass panels instead.', error);
+              return null;
+            });
+            const [shoeGltf, glassGltf] = await Promise.all([shoeLoad, glassLoad]);
+            if (!hero.isConnected) return;
+            addShoe(shoeGltf.scene);
+            makeShards(glassGltf?.scene || null);
+            sceneReady = true;
+            stage.classList.add('is-ready');
+            status.classList.add('is-hidden');
+            if (active) {
+              revealStarted = performance.now();
+              resetScene();
+              if (reducedMotion.matches) setProgress(1);
+              startFrame();
+            }
+          } catch (error) {
+            console.error('HONEY.glb could not be rendered in the #home hero.', error);
+            stage.classList.add('is-error');
+            status.classList.remove('is-hidden');
+            statusMessage('3D UNAVAILABLE / STATIC PREVIEW', true);
+            canvas.style.display = 'none';
+            const poster = stage.querySelector('.hero-3d-poster');
+            if (poster) poster.style.opacity = '.86';
+          }
+        };
+
+        const tiltFromPointer = event => {
+          const rect = stage.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const x = (event.clientX - rect.left) / rect.width * 2 - 1;
+          const y = (event.clientY - rect.top) / rect.height * 2 - 1;
+          pointerY = clamp(x * .28, -.34, .34);
+          pointerX = clamp(-y * .2, -.25, .25);
+        };
+
+        stage.addEventListener('pointermove', event => {
+          tiltFromPointer(event);
+          if (dragId !== event.pointerId) return;
+          const dx = event.clientX - lastX;
+          const dy = event.clientY - lastY;
+          lastX = event.clientX;
+          lastY = event.clientY;
+          dragY = clamp(dragY + dx * .006, -1, 1);
+          dragX = clamp(dragX + dy * .004, -.55, .55);
+          if (reducedMotion.matches && rig) {
+            rig.rotation.set(dragX, dragY, 0);
+            startFrame();
+          }
+        });
+        stage.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || !sceneReady) return;
+          dragId = event.pointerId;
+          lastX = event.clientX;
+          lastY = event.clientY;
+          stage.setPointerCapture?.(event.pointerId);
+        });
+        const releaseDrag = event => {
+          if (dragId !== event.pointerId) return;
+          dragId = null;
+          if (stage.hasPointerCapture?.(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+        };
+        stage.addEventListener('pointerup', releaseDrag);
+        stage.addEventListener('pointercancel', releaseDrag);
+        stage.addEventListener('pointerleave', () => {
+          if (dragId === null) pointerX = pointerY = 0;
+        });
+        stage.addEventListener('keydown', event => {
+          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+          event.preventDefault();
+          const step = event.shiftKey ? .12 : .055;
+          if (event.key === 'ArrowLeft') dragY -= step;
+          if (event.key === 'ArrowRight') dragY += step;
+          if (event.key === 'ArrowUp') dragX -= step;
+          if (event.key === 'ArrowDown') dragX += step;
+          dragY = clamp(dragY, -1, 1);
+          dragX = clamp(dragX, -.55, .55);
+          startFrame();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) stopFrame();
+          else if (active) {
+            lastFrame = 0;
+            startFrame();
+          }
+        });
+        reducedMotion.addEventListener?.('change', () => {
+          if (!active || !sceneReady) return;
+          if (reducedMotion.matches) {
+            setProgress(1);
+            startFrame();
+          } else {
+            revealStarted = performance.now();
+            resetScene();
+            startFrame();
+          }
+        });
+
+        if ('IntersectionObserver' in window) {
+          intersectionObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+              if (entry.target !== hero) return;
+              if (entry.isIntersecting && entry.intersectionRatio >= .12) {
+                if (!active) enterHero();
+              } else if (active) {
+                leaveHero();
+              }
+            });
+          }, { threshold: [0, .12, .3] });
+          intersectionObserver.observe(hero);
+        } else {
+          enterHero();
+        }
+
+        window.addEventListener('pagehide', () => {
+          leaveHero();
+          intersectionObserver?.disconnect();
+          resizeObserver?.disconnect();
+          renderer?.dispose();
+        }, { once: true });
+      })();
+    </script>
 
     <section class="hero-intro" id="intro" aria-labelledby="heroName">
       <div class="wrap hero-intro-wrap">
