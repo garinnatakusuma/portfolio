@@ -1728,6 +1728,12 @@
       height: min(76svh, 650px);
       display: block;
       overflow: visible;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      filter: none !important;
       transform: translate(-50%, -50%);
       animation: none !important;
       cursor: grab;
@@ -1745,6 +1751,12 @@
       width: 100%;
       height: 100%;
       opacity: 0;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      filter: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       outline: none;
       cursor: grab;
       touch-action: none;
@@ -1762,8 +1774,10 @@
       max-height: none;
       object-fit: contain;
       object-position: center;
-      opacity: 1;
-      filter: drop-shadow(0 28px 34px rgba(0,0,0,.5));
+      /* The 3D canvas is the hero visual; never expose the old opaque poster tile. */
+      opacity: 0;
+      visibility: hidden;
+      filter: none;
       transform: none;
       animation: none !important;
       transition: opacity .62s ease;
@@ -1816,7 +1830,7 @@
       visibility: visible;
     }
     #home .hero-3d-wrap.is-error .hero-3d-status i { display: none; }
-    #home .hero-3d-wrap.is-error img.hero-3d-poster { opacity: 1; }
+    #home .hero-3d-wrap.is-error img.hero-3d-poster { opacity: 0; visibility: hidden; }
     @media (max-width: 760px) {
       #home .hero-shoe-wrap.hero-3d-wrap {
         top: 47%;
@@ -1956,7 +1970,7 @@
         </div>
         <div class="hero-product-glow" aria-hidden="true"></div>
         <div class="hero-shoe-wrap hero-3d-wrap" id="hero3DStage" role="group" tabindex="0" aria-label="Interactive 3D HONEY footwear showcase. Use arrow keys or drag to orbit the model.">
-          <img class="hero-3d-poster" src="HONEY-hero-preview.webp" alt="HONEY footwear model preview while the interactive 3D model loads" loading="eager" decoding="async" fetchpriority="high" />
+          <img class="hero-3d-poster" data-no-loader="true" src="HONEY-hero-preview.webp" alt="HONEY footwear model preview while the interactive 3D model loads" loading="eager" decoding="async" fetchpriority="high" />
           <canvas class="hero-3d-canvas" id="hero3DCanvas" aria-hidden="true"></canvas>
           <div class="hero-3d-status" id="hero3DStatus" role="status" aria-live="polite">
             <i aria-hidden="true"></i><span>LOADING HONEY / 3D MODEL</span>
@@ -1983,6 +1997,13 @@
         const status = hero?.querySelector('#hero3DStatus');
         const statusText = status?.querySelector('span');
         if (!hero || !stage || !canvas || !status || !statusText) return;
+
+        // This optional poster is intentionally excluded from the portfolio-wide image loader.
+        // If it is missing from the deploy, hide it quietly; never put a blur/error panel over WebGL.
+        const poster = stage.querySelector('.hero-3d-poster');
+        const hideBrokenPoster = () => { if (poster) poster.hidden = true; };
+        poster?.addEventListener('error', hideBrokenPoster, { once: true });
+        if (poster?.complete && poster.naturalWidth === 0) hideBrokenPoster();
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2067,22 +2088,24 @@
         };
 
         const createGlassMaterial = () => new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0xd9efff),
-          metalness: 0.015,
-          roughness: 0.035,
-          transmission: 0.94,
-          thickness: 0.22,
-          ior: 1.52,
-          clearcoat: 1,
-          clearcoatRoughness: 0.018,
-          specularIntensity: 1,
-          specularColor: new THREE.Color(0xf4fbff),
-          attenuationColor: new THREE.Color(0x9bc9e6),
-          attenuationDistance: 3.4,
+          // Muted blue-smoke glass: the form stays transparent, while studio
+          // reflections and a small orange rim create readable 3D facets.
+          color: new THREE.Color(0x91aab9),
+          metalness: 0,
+          roughness: 0.105,
+          transmission: 0.84,
+          thickness: 0.3,
+          ior: 1.47,
+          clearcoat: 0.72,
+          clearcoatRoughness: 0.075,
+          specularIntensity: 0.68,
+          specularColor: new THREE.Color(0xc7dce7),
+          attenuationColor: new THREE.Color(0x627f92),
+          attenuationDistance: 1.65,
           envMap: environmentTarget?.texture || null,
-          envMapIntensity: 2.15,
+          envMapIntensity: 0.82,
           side: THREE.DoubleSide,
-          depthWrite: false
+          depthWrite: true
         });
 
         const facetGlassGeometry = (sourceGeometry, cutSeed) => {
@@ -2116,6 +2139,9 @@
           const w = Math.max(1, stage.clientWidth);
           const h = Math.max(1, stage.clientHeight);
           scene = new THREE.Scene();
+          // Keep the WebGL drawing surface alpha-transparent so the hero's own dark
+          // radial background remains continuous behind every pixel of the canvas.
+          scene.background = null;
           camera = new THREE.PerspectiveCamera(36, w / h, .08, 80);
           camera.position.set(0, .06, 9.1);
 
@@ -2138,10 +2164,10 @@
           const rim = new THREE.DirectionalLight(0xed6e03, 1.5);
           rim.position.set(1.2, 3.2, -4.5);
           scene.add(rim);
-          const glassKey = new THREE.PointLight(0xbfe7ff, 2.1, 15, 2);
+          const glassKey = new THREE.PointLight(0xa8cfe3, 0.95, 15, 2);
           glassKey.position.set(-4.2, 2.8, 4.5);
           scene.add(glassKey);
-          const glassRim = new THREE.PointLight(0xed6e03, 1.25, 13, 2);
+          const glassRim = new THREE.PointLight(0xed6e03, 0.78, 13, 2);
           glassRim.position.set(4.4, -1.6, -2.5);
           scene.add(glassRim);
           const lowerFill = new THREE.PointLight(0xc88c58, .5, 12);
@@ -2155,6 +2181,9 @@
             powerPreference: 'high-performance'
           });
           renderer.setClearColor(0x000000, 0);
+          renderer.setClearAlpha(0);
+          renderer.domElement.style.background = 'transparent';
+          renderer.domElement.style.display = 'block';
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
           renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2253,11 +2282,11 @@
 
               const edgeGeometry = new THREE.EdgesGeometry(object.geometry, 1);
               const edgeMaterial = new THREE.LineBasicMaterial({
-                color: 0xdaf2ff,
+                color: 0x9ab9c9,
                 transparent: true,
-                opacity: .62,
+                opacity: .28,
                 depthWrite: false,
-                blending: THREE.AdditiveBlending
+                blending: THREE.NormalBlending
               });
               const edgeLines = new THREE.LineSegments(edgeGeometry, edgeMaterial);
               edgeLines.renderOrder = 5;
@@ -2271,7 +2300,7 @@
               const glint = new THREE.Line(glintGeometry, new THREE.LineBasicMaterial({
                 color: 0xed6e03,
                 transparent: true,
-                opacity: .48,
+                opacity: .24,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending
               }));
@@ -2304,7 +2333,15 @@
             shardGroup.add(mesh);
             shards.push({
               mesh, from, to, fromRotation, toRotation,
-              delay: rand(0, .24), drift: rand(.00035, .0008), phase: rand(0, Math.PI * 2)
+              delay: rand(0, .24),
+              phase: rand(0, Math.PI * 2),
+              speed: rand(.42, .78),
+              swayX: rand(.035, .085),
+              swayY: rand(.045, .105),
+              swayZ: rand(.018, .05),
+              spinX: rand(.055, .14),
+              spinY: rand(.075, .18),
+              spinZ: rand(.09, .22)
             });
           }
           resetScene();
@@ -2334,10 +2371,20 @@
               shoeRig.rotation.z = Math.sin(now * .00048) * .009;
             }
             if (progressNow >= 1) {
+              // Independent, time-based gliding keeps the glass alive after the
+              // opening reveal; every shard has its own phase, speed and tumble.
               shards.forEach(s => {
-                s.mesh.rotation.x += Math.sin(now * s.drift + s.phase) * .00012;
-                s.mesh.rotation.y += Math.cos(now * s.drift + s.phase) * .00012;
-                s.mesh.rotation.z += Math.sin(now * s.drift + s.phase) * .00018;
+                const t = now * 0.001 * s.speed + s.phase;
+                s.mesh.position.set(
+                  s.to.x + Math.sin(t * 0.73) * s.swayX,
+                  s.to.y + Math.cos(t * 0.61) * s.swayY,
+                  s.to.z + Math.sin(t * 0.47) * s.swayZ
+                );
+                s.mesh.rotation.set(
+                  s.toRotation.x + Math.sin(t * 0.68) * s.spinX,
+                  s.toRotation.y + Math.cos(t * 0.57) * s.spinY,
+                  s.toRotation.z + Math.sin(t * 0.82) * s.spinZ
+                );
               });
             }
           }
