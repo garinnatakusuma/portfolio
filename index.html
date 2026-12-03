@@ -1459,7 +1459,148 @@
       #footwear.projects-section .swatch-dot { transition-duration: .01ms !important; }
     }
 
-    /* Footwear preload: Motion-inspired shimmer skeletons, shown while all 34 colorways decode. */
+    /* Footwear next-view HONEY showcase and tactile hover feedback. */
+    #footwear.projects-section .project-accordion-toggle .accordion-toggle-label {
+      display: inline-block;
+      transform: translateX(0);
+      color: inherit;
+      letter-spacing: .1em;
+      transition: transform .32s var(--ease), letter-spacing .32s var(--ease), color .26s ease;
+    }
+    #footwear.projects-section .project-accordion-toggle:hover .accordion-toggle-label,
+    #footwear.projects-section .project-accordion-toggle:focus-visible .accordion-toggle-label {
+      transform: translateX(6px);
+      color: var(--orange-deep);
+      letter-spacing: .15em;
+    }
+    #footwear.projects-section .project-next-view {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+    }
+    #footwear.projects-section .project-next-view[hidden] { display: none !important; }
+    #footwear.projects-section .project-next-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(270px, .88fr);
+      align-items: center;
+      gap: clamp(22px, 4vw, 58px);
+      width: 100%;
+      padding: clamp(18px, 3vw, 42px);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(255,255,255,.58), rgba(232,227,218,.34));
+      box-shadow: 0 18px 40px rgba(48,38,26,.09), inset 0 1px 0 rgba(255,255,255,.96);
+      backdrop-filter: blur(20px) saturate(1.12);
+      -webkit-backdrop-filter: blur(20px) saturate(1.12);
+    }
+    #footwear.projects-section .project-next-card .project-art {
+      height: clamp(300px, 34vw, 430px);
+      padding: 0 8px 23px;
+      border: 1px solid rgba(255,255,255,.8) !important;
+      border-radius: 19px !important;
+      background: radial-gradient(ellipse at 50% 48%, rgba(237,110,3,.12), transparent 65%), linear-gradient(145deg, rgba(255,255,255,.52), rgba(220,213,201,.2)) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.94), 0 12px 25px rgba(16,16,18,.07) !important;
+      overflow: hidden;
+    }
+    #footwear.projects-section .project-next-card .project-art::after {
+      left: 15%; right: 15%; bottom: 2px; opacity: .45; filter: blur(20px);
+    }
+    #footwear.projects-section .project-next-card .project-art img {
+      width: auto; height: auto; max-width: none; max-height: none;
+      filter: drop-shadow(0 21px 18px rgba(16,16,18,.24));
+    }
+    #footwear.projects-section .project-next-card .project-swatches {
+      top: 13px; right: 13px; gap: 8px; padding: 8px 10px;
+    }
+    #footwear.projects-section .project-next-card .swatch-dot { width: 20px; height: 20px; flex-basis: 20px; }
+    #footwear.projects-section .honey-project-copy { min-width: 0; padding: clamp(4px, 1vw, 16px) 0; }
+    #footwear.projects-section .honey-project-copy h3 {
+      margin: 12px 0 14px; color: var(--ink);
+      font: 900 clamp(2.8rem, 6vw, 5.2rem)/.9 var(--display); letter-spacing: -.075em;
+    }
+    #footwear.projects-section .honey-project-copy > .project-note {
+      margin: 0; color: #625c55 !important; font-size: .84rem !important;
+      font-style: normal; line-height: 1.65;
+    }
+    #footwear.projects-section .honey-project-copy > .project-tags { margin-top: 19px; }
+    #footwear.projects-section .honey-project-copy .project-accordion { margin-top: 25px; }
+    #footwear.projects-section .footwear-see-more {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      width: 100%;
+      min-height: 68px;
+      margin-top: clamp(14px, 2vw, 24px);
+      padding: 13px clamp(18px, 3vw, 34px);
+      border: 1px solid rgba(255,255,255,.98);
+      border-radius: 14px;
+      color: var(--ink);
+      background: linear-gradient(115deg, rgba(255,255,255,.94), rgba(248,247,244,.76) 55%, rgba(232,227,218,.72));
+      box-shadow: 0 12px 25px rgba(16,16,18,.09), inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(112,96,76,.08);
+      backdrop-filter: blur(22px) saturate(1.2);
+      -webkit-backdrop-filter: blur(22px) saturate(1.2);
+      text-align: left;
+      cursor: pointer;
+      transition: transform .32s var(--ease), border-color .28s ease, color .28s ease, background .3s ease, box-shadow .32s var(--ease);
+    }
+    #footwear.projects-section .footwear-see-more-copy { display: grid; gap: 4px; min-width: 0; }
+    #footwear.projects-section .footwear-see-more-label {
+      display: inline-block; color: #171719; font: 800 .91rem/1.15 var(--display);
+      letter-spacing: .2em; transform: translateX(0);
+      transition: transform .34s var(--ease), letter-spacing .34s var(--ease), color .28s ease;
+    }
+    #footwear.projects-section .footwear-see-more-hint {
+      display: inline-block; color: #716d68; font: 600 .55rem/1.3 var(--mono);
+      letter-spacing: .1em; transform: translateX(0);
+      transition: transform .34s var(--ease), color .28s ease, letter-spacing .34s var(--ease);
+    }
+    #footwear.projects-section .footwear-see-more-icon {
+      display: grid; place-items: center; width: 39px; height: 39px; flex: 0 0 39px;
+      border: 1px solid rgba(16,16,18,.14); border-radius: 50%;
+      color: #f8f7f4; background: var(--ink); font: 500 1.2rem/1 var(--body);
+      transition: transform .38s var(--ease), color .28s ease, background .28s ease, border-color .28s ease;
+    }
+    #footwear.projects-section .footwear-see-more:hover,
+    #footwear.projects-section .footwear-see-more:focus-visible {
+      transform: translateY(-3px); border-color: rgba(237,110,3,.72);
+      color: var(--orange-deep);
+      background: linear-gradient(115deg, #fff, rgba(255,247,237,.94) 58%, rgba(237,110,3,.10));
+      box-shadow: 0 17px 30px rgba(16,16,18,.12), 0 0 0 1px rgba(237,110,3,.12), inset 0 1px 0 #fff;
+    }
+    #footwear.projects-section .footwear-see-more:hover .footwear-see-more-label,
+    #footwear.projects-section .footwear-see-more:focus-visible .footwear-see-more-label {
+      transform: translateX(7px); letter-spacing: .25em; color: var(--orange-deep);
+    }
+    #footwear.projects-section .footwear-see-more:hover .footwear-see-more-hint,
+    #footwear.projects-section .footwear-see-more:focus-visible .footwear-see-more-hint {
+      transform: translateX(7px); letter-spacing: .13em; color: #514940;
+    }
+    #footwear.projects-section .footwear-see-more:hover .footwear-see-more-icon,
+    #footwear.projects-section .footwear-see-more:focus-visible .footwear-see-more-icon {
+      transform: rotate(45deg) scale(1.07); color: #111; background: var(--orange); border-color: var(--orange);
+    }
+    #footwear.projects-section.is-honey-view .filters { display: none; }
+    #footwear.projects-section.is-honey-view #projectGrid {
+      grid-template-columns: minmax(0, 1fr) !important; width: 100% !important;
+    }
+    #footwear.projects-section.is-honey-view #projectGrid .project-column { display: none; }
+    @media (max-width: 760px) {
+      #footwear.projects-section .project-next-card { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+      #footwear.projects-section .project-next-card .project-art { height: clamp(270px, 72vw, 370px); }
+      #footwear.projects-section .honey-project-copy { padding: 5px 4px 8px; }
+      #footwear.projects-section .footwear-see-more { min-height: 64px; padding: 12px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #footwear.projects-section .project-accordion-toggle .accordion-toggle-label,
+      #footwear.projects-section .footwear-see-more,
+      #footwear.projects-section .footwear-see-more-label,
+      #footwear.projects-section .footwear-see-more-hint,
+      #footwear.projects-section .footwear-see-more-icon { transition-duration: .01ms !important; }
+    }
+
+    /* Footwear preload: Motion-inspired shimmer skeletons, shown while all 41 colorways decode. */
     .footwear-preload-overlay {
       position: absolute;
       z-index: 20;
@@ -3287,7 +3428,48 @@
             </div>
           </article>
           </div>
+          <div class="project-next-view" id="footwearNextView" hidden aria-hidden="true" inert>
+            <article class="project-card project-next-card" data-order="13" data-category="lifestyle clog" data-next-view-card="honey">
+              <div class="project-art" aria-label="HONEY clog colorway shelf">
+                <span class="project-number">13 / 13</span>
+                <span class="project-badge">Next project</span>
+                <img src="HONEY PACK (7).png" alt="HONEY lifestyle clog — Honey Mustard and Olive primary colorway" loading="lazy" decoding="async" />
+                <span class="project-shelf-edge" aria-hidden="true"></span>
+                <div class="project-swatches" role="group" aria-label="Choose HONEY clog colorway">
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (6).png" style="--swatch-color:linear-gradient(135deg,#8c7d96 0 50%,#d8cbb8 50% 100%)" aria-label="Select HONEY Muted Lavender-Slate and Warm Cream colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (7).png" style="--swatch-color:linear-gradient(135deg,#c8a244 0 54%,#5d6b38 54% 100%)" aria-label="Select HONEY Honey Mustard and Olive primary colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (1).png" style="--swatch-color:#1b1b1e" aria-label="Select HONEY Stealth Charcoal Black colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (2).png" style="--swatch-color:#eceae4" aria-label="Select HONEY Crisp Chalk White colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (3).png" style="--swatch-color:linear-gradient(135deg,#c9a84c 0 54%,#b8bf56 54% 100%)" aria-label="Select HONEY Warm Honey Gold and Chartreuse colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (4).png" style="--swatch-color:linear-gradient(135deg,#8f7a63 0 54%,#5c4738 54% 100%)" aria-label="Select HONEY Toasted Sand and Earth Brown colorway" aria-pressed="false"></button>
+                  <button class="swatch-dot" type="button" data-colorway-file="HONEY PACK (5).png" style="--swatch-color:linear-gradient(135deg,#6f7d47 0 54%,#b58938 54% 100%)" aria-label="Select HONEY Moss Olive and Warm Ochre colorway" aria-pressed="false"></button>
+                </div>
+              </div>
+              <div class="honey-project-copy">
+                <span class="project-category">Lifestyle clog / Development</span>
+                <h3>HONEY</h3>
+                <p class="project-note">Early concepts still in active development.</p>
+                <div class="project-tags"><span>Lifestyle</span><span>Clog</span><span>Colorway study</span></div>
+                <div class="project-accordion">
+                  <button class="project-accordion-toggle" type="button" aria-expanded="false" aria-controls="footwear-panel-honey">
+                    <span class="accordion-toggle-label">PROJECT DETAILS</span>
+                    <span class="accordion-toggle-icon" aria-hidden="true">+</span>
+                  </button>
+                  <div class="project-accordion-panel" id="footwear-panel-honey" aria-hidden="true" inert>
+                    <div class="project-info"><div class="project-info-inner"><span class="project-category">HONEY / Colorway archive</span><h3>Seven colorways</h3><p>Seven visual directions explore warm mustard, olive, cream, charcoal, and earthy combinations.</p><div class="project-tags"><span>HONEY PACK (6)</span><span>HONEY PACK (7)</span><span>HONEY PACK (1–5)</span></div></div></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
           <div class="project-hidden-bin" hidden aria-hidden="true"></div>
+          <button class="footwear-see-more" id="footwearSeeMore" type="button" aria-controls="footwearNextView" aria-expanded="false" aria-label="See the next footwear project: HONEY">
+            <span class="footwear-see-more-copy">
+              <span class="footwear-see-more-label" id="footwearSeeMoreLabel">SEE MORE</span>
+              <span class="footwear-see-more-hint" id="footwearSeeMoreHint">NEXT PROJECT / HONEY CLOG</span>
+            </span>
+            <span class="footwear-see-more-icon" id="footwearSeeMoreIcon" aria-hidden="true">↗</span>
+          </button>
         </div>
       </div>
     </section>
@@ -3708,8 +3890,16 @@
 
       // Footwear archive: independent vertical columns, multi-open accordions and animated filters.
       const projectGrid = $('#projectGrid');
-      const filterButtons = $$('.filter-btn', $('#footwear'));
-      const projectCards = $$('#projectGrid .project-card').sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+      const footwearSection = $('#footwear');
+      const filterButtons = $$('.filter-btn', footwearSection);
+      const allProjectCards = $$('#projectGrid .project-card').sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+      const projectNextView = $('#footwearNextView', projectGrid);
+      const honeyProjectCard = $('.project-card[data-next-view-card="honey"]', projectNextView);
+      const projectCards = allProjectCards.filter(card => card !== honeyProjectCard);
+      const footwearSeeMore = $('#footwearSeeMore', projectGrid);
+      const footwearSeeMoreLabel = $('#footwearSeeMoreLabel', footwearSeeMore);
+      const footwearSeeMoreHint = $('#footwearSeeMoreHint', footwearSeeMore);
+      const footwearSeeMoreIcon = $('#footwearSeeMoreIcon', footwearSeeMore);
       const projectColumns = $$('.project-column', projectGrid);
       const projectHiddenBin = $('.project-hidden-bin', projectGrid);
       const projectCount = $('#projectCount');
@@ -3719,6 +3909,7 @@
       const projectCountWord = count => projectNumberWords[count] || String(count);
       const mobileFootwearColumns = window.matchMedia('(max-width: 760px)');
       let footwearFilterRun = 0;
+      let activeFootwearFilter = 'all';
 
       const updateProjectArchiveMeta = (visibleOverride) => {
         const total = projectCards.length;
@@ -3826,6 +4017,7 @@
       filterButtons.forEach(button => {
         button.addEventListener('click', () => {
           const filter = button.dataset.filter || 'all';
+          activeFootwearFilter = filter;
           filterButtons.forEach(item => {
             const active = item === button;
             item.classList.toggle('active', active);
@@ -3833,6 +4025,72 @@
           });
           applyProjectFilter(filter, true);
         });
+      });
+
+      // The main rack remains a fixed 12-project view; HONEY is presented as a focused next view.
+      const setFootwearNextView = showHoney => {
+        if (!projectNextView || !honeyProjectCard || !footwearSeeMore) return;
+        ++footwearFilterRun;
+        const honeyState = footwearAutoCycleStates.find(state => state.requiresNextView);
+        if (showHoney) {
+          if (footwearSection.classList.contains('is-honey-view')) return;
+          projectColumns.forEach(column => column.replaceChildren());
+          projectHiddenBin.replaceChildren();
+          projectCards.forEach(card => {
+            card.hidden = true;
+            card.inert = true;
+            card.setAttribute('aria-hidden', 'true');
+            card.classList.remove('is-filter-exiting', 'is-filter-entering');
+            card.style.pointerEvents = 'none';
+            projectHiddenBin.appendChild(card);
+          });
+          projectNextView.hidden = false;
+          projectNextView.inert = false;
+          projectNextView.setAttribute('aria-hidden', 'false');
+          honeyProjectCard.hidden = false;
+          honeyProjectCard.inert = false;
+          honeyProjectCard.setAttribute('aria-hidden', 'false');
+          projectGrid.classList.add('is-honey-view');
+          footwearSection.classList.add('is-honey-view');
+          projectGrid.style.gridTemplateColumns = 'minmax(0, 1fr)';
+          projectGrid.style.width = '100%';
+          projectGrid.dataset.visibleCount = '1';
+          if (projectCount) projectCount.textContent = 'HONEY / NEXT VIEW';
+          footwearSeeMore.setAttribute('aria-expanded', 'true');
+          footwearSeeMore.setAttribute('aria-label', 'Return to the 12-project footwear rack');
+          if (footwearSeeMoreLabel) footwearSeeMoreLabel.textContent = 'BACK TO RACK';
+          if (footwearSeeMoreHint) footwearSeeMoreHint.textContent = 'RETURN TO THE 12-ITEM ARCHIVE';
+          if (footwearSeeMoreIcon) footwearSeeMoreIcon.textContent = '↙';
+          requestAnimationFrame(() => {
+            refreshFootwearPlacements();
+            if (honeyState) scheduleFootwearAutoCycle(honeyState);
+          });
+        } else {
+          if (!footwearSection.classList.contains('is-honey-view')) return;
+          if (honeyState) {
+            window.clearTimeout(honeyState.timer);
+            honeyState.timer = 0;
+            honeyState.changeId++;
+            honeyState.hovered = false;
+          }
+          projectNextView.hidden = true;
+          projectNextView.inert = true;
+          projectNextView.setAttribute('aria-hidden', 'true');
+          honeyProjectCard.hidden = false;
+          honeyProjectCard.inert = false;
+          honeyProjectCard.setAttribute('aria-hidden', 'false');
+          projectGrid.classList.remove('is-honey-view');
+          footwearSection.classList.remove('is-honey-view');
+          footwearSeeMore.setAttribute('aria-expanded', 'false');
+          footwearSeeMore.setAttribute('aria-label', 'See the next footwear project: HONEY');
+          if (footwearSeeMoreLabel) footwearSeeMoreLabel.textContent = 'SEE MORE';
+          if (footwearSeeMoreHint) footwearSeeMoreHint.textContent = 'NEXT PROJECT / HONEY CLOG';
+          if (footwearSeeMoreIcon) footwearSeeMoreIcon.textContent = '↗';
+          applyProjectFilter(activeFootwearFilter, false);
+        }
+      };
+      footwearSeeMore?.addEventListener('click', () => {
+        setFootwearNextView(!footwearSection.classList.contains('is-honey-view'));
       });
 
       // Mega Menu destinations reuse the archive filters, existing dialogs, and native section transitions.
@@ -3896,6 +4154,11 @@
 
       // Rebalance the archive between three desktop shelves and one mobile stack on viewport changes.
       const onFootwearColumnModeChange = () => {
+        if (footwearSection.classList.contains('is-honey-view')) {
+          projectGrid.style.gridTemplateColumns = 'minmax(0, 1fr)';
+          projectGrid.style.width = '100%';
+          return;
+        }
         const activeCards = projectCards.filter(card => !card.hidden && card.parentElement !== projectHiddenBin);
         distributeVisibleProjectCards(activeCards, true);
       };
@@ -3910,7 +4173,7 @@
       footwearPreloadStatus.className = 'footwear-preload-status';
       footwearPreloadStatus.setAttribute('role', 'status');
       footwearPreloadStatus.setAttribute('aria-live', 'polite');
-      footwearPreloadStatus.innerHTML = '<span class="footwear-preload-label">PRELOADING FOOTWEAR</span><span class="footwear-preload-fraction">0 / 34</span><span class="footwear-preload-progress" aria-hidden="true"><i></i></span>';
+      footwearPreloadStatus.innerHTML = '<span class="footwear-preload-label">PRELOADING FOOTWEAR</span><span class="footwear-preload-fraction">0 / 41</span><span class="footwear-preload-progress" aria-hidden="true"><i></i></span>';
       const footwearPreloadFraction = $('.footwear-preload-fraction', footwearPreloadStatus);
       const footwearPreloadFill = $('.footwear-preload-progress i', footwearPreloadStatus);
       if (projectTools) projectTools.insertBefore(footwearPreloadStatus, projectCount || null);
@@ -3927,11 +4190,13 @@
       let footwearAutoCycleReady = false;
       const randomFootwearDelay = (min, max) => min + Math.random() * (max - min);
       const scheduleFootwearAutoCycle = (state, initial = false) => {
-        if (!footwearAutoCycleReady || footwearReducedMotion.matches || state.hovered || state.swatches.length < 2) return;
+        const nextViewIsOpen = !state.requiresNextView || footwearSection.classList.contains('is-honey-view');
+        if (!footwearAutoCycleReady || footwearReducedMotion.matches || state.hovered || state.swatches.length < 2 || !nextViewIsOpen) return;
         window.clearTimeout(state.timer);
         state.timer = window.setTimeout(async () => {
           state.timer = 0;
-          if (!footwearAutoCycleReady || footwearReducedMotion.matches || state.hovered) return;
+          const viewStillOpen = !state.requiresNextView || footwearSection.classList.contains('is-honey-view');
+          if (!footwearAutoCycleReady || footwearReducedMotion.matches || state.hovered || !viewStillOpen) return;
           const currentFile = state.image.dataset.colorwayFile || '';
           const options = state.swatches.filter(swatch =>
             swatch.dataset.colorwayFile !== currentFile && footwearResolvedAssets.get(swatch.dataset.colorwayFile)?.ok
@@ -3968,7 +4233,7 @@
       footwearPreloadFraction.textContent = `0 / ${footwearFiles.length}`;
 
       // Main shelf images are controlled by the archive-level preload UI, not individual lazy overlays.
-      projectCards.forEach(card => {
+      allProjectCards.forEach(card => {
         const image = $('.project-art img', card);
         if (!image) return;
         image.dataset.noLoader = 'true';
@@ -4075,14 +4340,14 @@
       };
 
       const refreshFootwearPlacements = () => {
-        projectCards.forEach(card => fitFootwearImageToShelf($('.project-art img', card)));
+        allProjectCards.forEach(card => fitFootwearImageToShelf($('.project-art img', card)));
       };
       if ('ResizeObserver' in window) {
         const footwearFitObserver = new ResizeObserver(entries => entries.forEach(entry => {
           const image = $('img', entry.target);
           if (image) fitFootwearImageToShelf(image);
         }));
-        projectCards.forEach(card => {
+        allProjectCards.forEach(card => {
           const art = $('.project-art', card);
           if (art) footwearFitObserver.observe(art);
         });
@@ -4108,7 +4373,7 @@
 
         // Point visible <img> elements at already-decoded browser-cache entries, then anchor
         // their visible alpha bounds to one common outsole baseline above the glass shelf.
-        await Promise.all(projectCards.map(async card => {
+        await Promise.all(allProjectCards.map(async card => {
           const image = $('.project-art img', card);
           if (!image) return;
           const filename = image.getAttribute('src')?.split('/').pop();
@@ -4173,7 +4438,7 @@
         return true;
       };
 
-      projectCards.forEach(card => {
+      allProjectCards.forEach(card => {
         const image = $('.project-art img', card);
         const art = image?.closest('.project-art');
         const swatches = $$('.swatch-dot[data-colorway-file]', card);
@@ -4193,6 +4458,7 @@
         const state = {
           card, image, art, swatches, setActiveSwatch,
           timer: 0, hovered: false, changeId: 0,
+          requiresNextView: card.dataset.nextViewCard === 'honey',
           changeColorway: selectedSwatch => changeFootwearColorway(state, selectedSwatch)
         };
         if (swatches.length > 1) footwearAutoCycleStates.push(state);
@@ -4278,7 +4544,7 @@
       });
 
       // Subtle cursor-following light on project cards.
-      projectCards.forEach(card => {
+      allProjectCards.forEach(card => {
         card.addEventListener('pointermove', event => {
           const rect = card.getBoundingClientRect();
           card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
