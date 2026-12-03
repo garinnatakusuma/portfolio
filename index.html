@@ -2080,6 +2080,11 @@
         const hoverCapability = window.matchMedia('(hover: hover) and (pointer: fine)');
         let hoverActive = false, hoverSpin = 0, hoverSpinSpeed = 0;
         const hoverSpinRate = .82; // radians / second (about one full turn every 7.7 seconds)
+        // Opening composition: three-quarter top/front view matching the supplied HONEY reference.
+        // Drag and keyboard input are added around this starting pose, so inspection remains unrestricted.
+        const HERO_INITIAL_PITCH = .50;
+        const HERO_INITIAL_YAW = -.42;
+        const HERO_INITIAL_ROLL = -.10;
         let widthNow = 0, heightNow = 0;
 
         const statusMessage = (message, isError = false, progress = null) => {
@@ -2124,7 +2129,7 @@
             shoeRig.position.y = -.035;
             shoeRig.rotation.set(0, 0, 0);
           }
-          if (rig) rig.rotation.set(0, 0, 0);
+          if (rig) rig.rotation.set(HERO_INITIAL_PITCH, HERO_INITIAL_YAW, HERO_INITIAL_ROLL);
           if (shardGroup) shardGroup.rotation.set(0, 0, 0);
           hoverSpin = 0;
           hoverSpinSpeed = 0;
@@ -2196,7 +2201,9 @@
           // The GLB arrives after renderer setup. Recompute the framing once it exists.
           if (shoeRig) {
             const halfView = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-            const maxScale = w < 760 ? .99 : 1.12;
+            // A larger desktop cap gives HONEY a stronger focal presence while
+            // retaining a conservative mobile cap to keep the toe and heel in frame.
+            const maxScale = w < 760 ? 1.08 : 1.42;
             shoeBaseScale = clamp((halfView * 1.82) / shoeLength, .78, maxScale);
             shoeRig.scale.setScalar(shoeBaseScale * (.94 + .06 * progressNow));
           }
@@ -2490,7 +2497,11 @@
           if (reducedMotion.matches) {
             // Reduced-motion mode skips the shard sequence and leaves HONEY clear.
             if (progressNow !== 1) setProgress(1);
-            rig.rotation.set(clamp(dragX + pointerX, -1.42, 1.42), dragY + pointerY, 0);
+            rig.rotation.set(
+              clamp(HERO_INITIAL_PITCH + dragX + pointerX, -1.42, 1.42),
+              HERO_INITIAL_YAW + dragY + pointerY,
+              HERO_INITIAL_ROLL
+            );
           } else {
             const progress = clamp((now - revealStarted) / 3000, 0, 1);
             if (progress !== progressNow || progress < 1) setProgress(progress);
@@ -2504,8 +2515,9 @@
             const spinEase = 1 - Math.exp(-3.8 * delta);
             hoverSpinSpeed += (hoverTargetSpeed - hoverSpinSpeed) * spinEase;
             hoverSpin += hoverSpinSpeed * delta;
-            rig.rotation.x += (clamp(dragX + pointerX + idlePitch, -1.42, 1.42) - rig.rotation.x) * follow;
-            rig.rotation.y += (dragY + pointerY + idleYaw + hoverSpin - rig.rotation.y) * follow;
+            rig.rotation.x += (clamp(HERO_INITIAL_PITCH + dragX + pointerX + idlePitch, -1.42, 1.42) - rig.rotation.x) * follow;
+            rig.rotation.y += (HERO_INITIAL_YAW + dragY + pointerY + idleYaw + hoverSpin - rig.rotation.y) * follow;
+            rig.rotation.z += (HERO_INITIAL_ROLL - rig.rotation.z) * follow;
 
             if (shoeRig) {
               const floatY = Math.sin(now * .00125) * .028 + .035 * progressNow;
