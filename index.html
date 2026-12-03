@@ -856,10 +856,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(ellipse at 50% 48%, #29231e 0%, #171516 39%, var(--ink) 78%);
+      background: radial-gradient(ellipse at 50% 45%, rgba(112,75,47,.24) 0%, rgba(39,30,25,.48) 39%, rgba(16,16,18,0) 78%), #101012;
     }
     .hero-product-stage .hero-shade {
-      background: linear-gradient(180deg, rgba(11,11,13,.18) 0%, rgba(11,11,13,.28) 58%, rgba(11,11,13,.88) 100%);
+      background: linear-gradient(180deg, rgba(11,11,13,.12) 0%, rgba(16,16,18,.04) 58%, #101012 100%);
     }
     .hero-stage {
       position: relative;
@@ -871,6 +871,16 @@
       place-items: center;
       z-index: 1;
     }
+    /* The HONEY canvas and its interaction surface use the complete #home bounds. */
+    #home > .hero-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+    }
+    #home .orbit-label { z-index: 3; pointer-events: none; }
     .hero-stage .orbit {
       z-index: 0;
       width: min(72vw, 700px);
@@ -883,7 +893,7 @@
       width: min(54vw, 540px);
       aspect-ratio: 1;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(237,110,3,.13) 0%, rgba(85,93,48,.10) 34%, transparent 72%);
+      background: radial-gradient(circle, rgba(237,110,3,.14) 0%, rgba(185,78,0,.10) 29%, rgba(105,69,43,.13) 48%, transparent 74%);
       filter: blur(13px);
       pointer-events: none;
       animation: productGlow 6s ease-in-out infinite;
@@ -948,7 +958,7 @@
       padding: clamp(88px, 11vh, 132px) 0 clamp(82px, 10vh, 116px);
       overflow: hidden;
       text-align: center;
-      background: radial-gradient(ellipse at 50% 46%, rgba(70,48,31,.32) 0%, rgba(27,25,24,.55) 35%, #101012 76%);
+      background: linear-gradient(180deg, #101012 0%, rgba(16,16,18,0) 22%), radial-gradient(ellipse at 50% 46%, rgba(70,48,31,.27) 0%, rgba(27,25,24,.46) 35%, rgba(16,16,18,0) 76%), #101012;
       --particle-rgb: 237,110,3;
       --particle-alt-rgb: 255,232,207;
     }
@@ -1018,7 +1028,7 @@
     }
     .hero-intro .hero-role {
       margin: 27px auto 0;
-      color: #e7e2dc;
+      color: #f8f7f4;
       font: 700 clamp(1rem, 2vw, 1.35rem)/1.4 var(--display);
       letter-spacing: .005em;
     }
@@ -1026,10 +1036,16 @@
     .hero-intro .hero-desc {
       max-width: 790px;
       margin: 18px auto 0;
-      color: #b6b1ad;
+      color: #d1ccc4;
       font-size: clamp(.88rem, 1.25vw, 1.02rem);
       line-height: 1.8;
       text-wrap: pretty;
+    }
+    /* Intro role and description are readable immediately; the name spotlight remains independent. */
+    #intro .hero-role .scroll-reveal-word,
+    #intro .hero-desc .scroll-reveal-word {
+      opacity: 1 !important;
+      transition: none !important;
     }
     .hero-intro .hero-actions { justify-content: center; margin-top: 32px; }
 
@@ -1722,10 +1738,11 @@
     /* #home only — HONEY.glb + interactive, refractive glass-shard stage */
     #home .hero-shoe-wrap.hero-3d-wrap {
       z-index: 2;
-      left: 50%;
-      top: 49%;
-      width: min(91vw, 860px);
-      height: min(76svh, 650px);
+      inset: 0;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
       display: block;
       overflow: visible;
       background: transparent !important;
@@ -1734,7 +1751,7 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       filter: none !important;
-      transform: translate(-50%, -50%);
+      transform: none;
       animation: none !important;
       cursor: grab;
       touch-action: none;
@@ -1886,19 +1903,9 @@
     #home .hero-3d-wrap.is-error .hero-3d-progress-value { display: none; }
     #home .hero-3d-wrap.is-error img.hero-3d-poster { opacity: 0; visibility: hidden; }
     @media (max-width: 760px) {
-      #home .hero-shoe-wrap.hero-3d-wrap {
-        top: 47%;
-        width: min(97vw, 620px);
-        height: min(72svh, 590px);
-      }
       #home .hero-3d-status { bottom: 4%; width: min(290px, calc(100% - 24px)); font-size: .52rem; }
     }
     @media (max-width: 420px) {
-      #home .hero-shoe-wrap.hero-3d-wrap {
-        top: 47%;
-        width: 100vw;
-        height: 64svh;
-      }
       #home .hero-3d-status { bottom: 3%; width: calc(100% - 28px); padding: 10px 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -2194,8 +2201,8 @@
             heightNow = h;
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
-            camera.position.z = w < 760 ? 10.2 : 9.1;
-            camera.position.y = w < 760 ? .12 : .06;
+            camera.position.z = w < 760 ? 10.45 : 9.45;
+            camera.position.y = w < 760 ? .10 : .04;
             camera.updateProjectionMatrix();
           }
           // The GLB arrives after renderer setup. Recompute the framing once it exists.
@@ -2204,7 +2211,7 @@
             // A larger desktop cap gives HONEY a stronger focal presence while
             // retaining a conservative mobile cap to keep the toe and heel in frame.
             const maxScale = w < 760 ? 1.08 : 1.42;
-            shoeBaseScale = clamp((halfView * 1.82) / shoeLength, .78, maxScale);
+            shoeBaseScale = clamp((halfView * 1.72) / shoeLength, .78, maxScale);
             shoeRig.scale.setScalar(shoeBaseScale * (.94 + .06 * progressNow));
           }
         };
@@ -2266,8 +2273,8 @@
           // Keep the WebGL drawing surface alpha-transparent so the hero's own dark
           // radial background remains continuous behind every pixel of the canvas.
           scene.background = null;
-          camera = new THREE.PerspectiveCamera(36, w / h, .08, 80);
-          camera.position.set(0, .06, 9.1);
+          camera = new THREE.PerspectiveCamera(38, w / h, .08, 80);
+          camera.position.set(0, .04, 9.45);
 
           // The shoe has its own orbit rig. Glass travels on a separate scene group
           // so pointer dragging never drags the shards across the HONEY silhouette.
@@ -2278,23 +2285,23 @@
           scene.add(shardGroup);
           rig.add(content);
 
-          scene.add(new THREE.HemisphereLight(0xf1e6d9, 0x18212a, 1.35));
-          const key = new THREE.DirectionalLight(0xfff2df, 3.1);
+          scene.add(new THREE.HemisphereLight(0xffead4, 0x21150f, 1.42));
+          const key = new THREE.DirectionalLight(0xffe3c4, 3.25);
           key.position.set(4.6, 5.2, 6.5);
           scene.add(key);
-          const fill = new THREE.DirectionalLight(0xb7dcf6, 1.75);
+          const fill = new THREE.DirectionalLight(0xd4b79a, 1.12);
           fill.position.set(-5, 1.4, 3.8);
           scene.add(fill);
-          const rim = new THREE.DirectionalLight(0xed6e03, 1.5);
+          const rim = new THREE.DirectionalLight(0xed6e03, 1.38);
           rim.position.set(1.2, 3.2, -4.5);
           scene.add(rim);
-          const glassKey = new THREE.PointLight(0xa8cfe3, 0.95, 15, 2);
+          const glassKey = new THREE.PointLight(0xd8c5b0, 0.64, 15, 2);
           glassKey.position.set(-4.2, 2.8, 4.5);
           scene.add(glassKey);
           const glassRim = new THREE.PointLight(0xed6e03, 0.78, 13, 2);
           glassRim.position.set(4.4, -1.6, -2.5);
           scene.add(glassRim);
-          const lowerFill = new THREE.PointLight(0xc88c58, .5, 12);
+          const lowerFill = new THREE.PointLight(0xb77a4e, .68, 12);
           lowerFill.position.set(-2.2, -3.2, 3);
           scene.add(lowerFill);
 
@@ -2780,7 +2787,7 @@
 
     <section class="hero-intro" id="intro" aria-labelledby="heroName">
       <div class="wrap hero-intro-wrap">
-        <div class="hero-intro-copy" data-reveal>
+        <div class="hero-intro-copy">
           <div class="availability"><i></i> OPEN TO FULL-TIME ROLES</div>
           <h1 id="heroName"><span class="name-garin">Garin</span> <span class="name-nata">Nata</span> <span class="name-kusuma">Kusuma.</span></h1>
           <p class="hero-role">Footwear Designer <b>/</b> Technical Design Drafter</p>
